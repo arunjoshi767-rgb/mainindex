@@ -2809,22 +2809,26 @@ Edited  script.js   +9 &minus;0</pre>
       applyAuthUi(user);
       if (user) {
         renderAccount(user); resetDeleteBox(); closeEdit();
-        if (window.cleadsyPaymentApi) {
+        if (window.cleadsyPaymentApi && window.CleadsyAuth) {
           cloud().getIdToken(true).then(function (token) {
             if (!token) throw new Error('Sign-in token unavailable.');
-            return window.cleadsyPaymentApi('/subscriptions/status', 'GET', undefined, token);
-          }).then(function (res) {
-              var sub = res && res.subscription;
-              if (sub && sub.planName && PLANS[sub.planName]) {
-                var pr = loadProfile(user);
-                if (pr.plan !== sub.planName) {
-                  pr.plan = sub.planName;
-                  lsSet(profileKey(user), JSON.stringify(pr));
-                  renderAccount(user);
-                }
-                if (window.cleadsyRefreshSelectedPlan) window.cleadsyRefreshSelectedPlan(sub.planName);
-              }
-            }).catch(function () {});
+            return fetch('https://cleadsybackend.onrender.com/api/account/entitlement', {
+              method: 'GET', headers: { Authorization: 'Bearer ' + token }
+            }).then(function (response) {
+              if (!response.ok) throw new Error('Could not load account entitlement.');
+              return response.json();
+            });
+          }).then(function (data) {
+            var name = data && data.plan ? String(data.plan).charAt(0).toUpperCase() + String(data.plan).slice(1) : 'Free';
+            if (!PLANS[name]) name = 'Free';
+            var pr = loadProfile(user);
+            if (pr.plan !== name) {
+              pr.plan = name;
+              lsSet(profileKey(user), JSON.stringify(pr));
+              renderAccount(user);
+            }
+            if (window.cleadsyRefreshSelectedPlan) window.cleadsyRefreshSelectedPlan(name);
+          }).catch(function () {});
         }
         if (!hadUser && seenFirst) showToast('Signed in as ' + (user.email || user.phoneNumber || displayName(user)) + '.', { duration: 3500 });
         route();
