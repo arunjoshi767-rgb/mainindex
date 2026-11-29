@@ -2297,11 +2297,13 @@ Edited  script.js   +9 &minus;0</pre>
       return 'https://claedsypayment.onrender.com/api';
     };
 
-    window.cleadsyPaymentApi = function (path, method, data) {
+    window.cleadsyPaymentApi = function (path, method, data, authToken) {
       var url = window.cleadsyPaymentBase() + path;
+      var headers = { 'Content-Type': 'application/json' };
+      if (authToken) headers.Authorization = 'Bearer ' + authToken;
       var opt = {
         method: method || 'GET',
-        headers: { 'Content-Type': 'application/json' }
+        headers: headers
       };
       if (data !== undefined) opt.body = JSON.stringify(data);
       return fetch(url, opt).then(function (r) {
@@ -2354,10 +2356,16 @@ Edited  script.js   +9 &minus;0</pre>
     };
 
     window.cleadsyRunCheckout = function (orderParams) {
-      return Promise.all([
-        loadRazorpaySdk(),
-        window.cleadsyPaymentApi('/payment/create-order', 'POST', orderParams)
-      ]).then(function (results) {
+      var auth = window.CleadsyAuth;
+      if (!window.__authUser || !auth || typeof auth.getIdToken !== 'function') {
+        return Promise.reject(new Error('Please sign in to your Cleadsy account before making a payment.'));
+      }
+      return auth.getIdToken(true).then(function (token) {
+        if (!token) throw new Error('Your sign-in session is not ready. Please sign in again.');
+        return Promise.all([
+          loadRazorpaySdk(),
+          window.cleadsyPaymentApi('/payment/create-order', 'POST', orderParams, token)
+        ]).then(function (results) {
         var RazorpayCtor = results[0];
         var order = results[1];
         return new Promise(function (resolve, reject) {
@@ -2385,10 +2393,13 @@ Edited  script.js   +9 &minus;0</pre>
             },
             handler: function (response) {
               settled = true;
-              window.cleadsyPaymentApi('/payment/verify', 'POST', {
-                razorpay_order_id: response.razorpay_order_id,
-                razorpay_payment_id: response.razorpay_payment_id,
-                razorpay_signature: response.razorpay_signature
+              auth.getIdToken(true).then(function (freshToken) {
+                if (!freshToken) throw new Error('Your sign-in expired. Please sign in again.');
+                return window.cleadsyPaymentApi('/payment/verify', 'POST', {
+                  razorpay_order_id: response.razorpay_order_id,
+                  razorpay_payment_id: response.razorpay_payment_id,
+                  razorpay_signature: response.razorpay_signature
+                }, freshToken);
               }).then(resolve, reject);
             }
           });
@@ -2400,6 +2411,7 @@ Edited  script.js   +9 &minus;0</pre>
             }
           });
           rzp.open();
+        });
         });
       });
     };
@@ -2436,12 +2448,52 @@ Edited  script.js   +9 &minus;0</pre>
     m.addEventListener('click', function () { set(false); });
     y.addEventListener('click', function () { set(true); });
 
+    function selectedPlanFor(user) {
+      if (!user || !user.uid) return 'Free';
+      try {
+        var profile = JSON.parse(localStorage.getItem('cleadsy-profile-' + user.uid) || '{}') || {};
+        return profile.plan || 'Free';
+      } catch (e) { return 'Free'; }
+    }
+    function paintSelectedPlan(planName) {
+      planName = planName || 'Free';
+      document.querySelectorAll('#plansRow .plan').forEach(function (card) {
+        var heading = card.querySelector('.plan-top h2');
+        if (!heading) return;
+        var isSelected = heading.textContent.trim().toLowerCase() === String(planName).toLowerCase();
+        var badge = card.querySelector('[data-plan-selected]');
+        if (!badge) {
+          badge = document.createElement('span');
+          badge.className = 'tag';
+          badge.setAttribute('data-plan-selected', '');
+          badge.textContent = 'Selected';
+          card.querySelector('.plan-top').appendChild(badge);
+        }
+        badge.hidden = !isSelected;
+        var action = card.querySelector('[data-plan-checkout], a[href="#home"]');
+        if (action) {
+          if (!action.hasAttribute('data-original-label')) action.setAttribute('data-original-label', action.textContent.trim());
+          action.textContent = isSelected ? 'Selected' : action.getAttribute('data-original-label');
+          action.setAttribute('aria-disabled', isSelected ? 'true' : 'false');
+          action.classList.toggle('is-selected-plan', isSelected);
+        }
+      });
+    }
+    window.cleadsyRefreshSelectedPlan = paintSelectedPlan;
+    window.addEventListener('cleadsy-auth', function (ev) { paintSelectedPlan(selectedPlanFor(ev.detail)); });
+    window.addEventListener('cleadsy-plan-updated', function (ev) { paintSelectedPlan((ev.detail && ev.detail.plan) || selectedPlanFor(window.__authUser)); });
+    paintSelectedPlan(selectedPlanFor(window.__authUser));
+
     Array.prototype.forEach.call(document.querySelectorAll('[data-plan-checkout]'), function (btn) {
       btn.addEventListener('click', function (e) {
         e.preventDefault();
         var planId = btn.getAttribute('data-plan-checkout');
         var billing = isYearly() ? 'yearly' : 'monthly';
         var u = window.__authUser || null;
+        if (!u) {
+          window.location.href = accountUrl('in', '#pricing');
+          return;
+        }
         var origLabel = btn.textContent;
         btn.style.pointerEvents = 'none';
         btn.textContent = 'Opening Razorpay…';
@@ -2611,8 +2663,9 @@ Edited  script.js   +9 &minus;0</pre>
       setRow('acRowPhone', u.phoneNumber);
       $('acHeardRow').hidden = !pr.heard; $('acHeard').textContent = pr.heard || '';
       $('acWhoRow').hidden = !pr.who; $('acWho').textContent = pr.who || '';
-      $('acPlan').textContent = plan + ' plan';
+      $('acPlan').textContent = plan + ' · Selected';
       $('acPlanInfo').textContent = PLANS[plan];
+      if (window.cleadsyRefreshSelectedPlan) window.cleadsyRefreshSelectedPlan(plan);
     }
     function applyAuthUi(u) {
       var inn = !!u;
@@ -2756,8 +2809,10 @@ Edited  script.js   +9 &minus;0</pre>
       if (user) {
         renderAccount(user); resetDeleteBox(); closeEdit();
         if (window.cleadsyPaymentApi) {
-          window.cleadsyPaymentApi('/subscriptions/status?uid=' + encodeURIComponent(user.uid || '') + '&email=' + encodeURIComponent(user.email || ''), 'GET')
-            .then(function (res) {
+          cloud().getIdToken(true).then(function (token) {
+            if (!token) throw new Error('Sign-in token unavailable.');
+            return window.cleadsyPaymentApi('/subscriptions/status', 'GET', undefined, token);
+          }).then(function (res) {
               var sub = res && res.subscription;
               if (sub && sub.planName && PLANS[sub.planName]) {
                 var pr = loadProfile(user);
@@ -2766,6 +2821,7 @@ Edited  script.js   +9 &minus;0</pre>
                   lsSet(profileKey(user), JSON.stringify(pr));
                   renderAccount(user);
                 }
+                if (window.cleadsyRefreshSelectedPlan) window.cleadsyRefreshSelectedPlan(sub.planName);
               }
             }).catch(function () {});
         }
@@ -2777,8 +2833,9 @@ Edited  script.js   +9 &minus;0</pre>
       }
       seenFirst = true;
     });
-    window.addEventListener('cleadsy-plan-updated', function () {
+    window.addEventListener('cleadsy-plan-updated', function (ev) {
       if (window.__authUser) renderAccount(window.__authUser);
+      if (window.cleadsyRefreshSelectedPlan && ev.detail && ev.detail.plan) window.cleadsyRefreshSelectedPlan(ev.detail.plan);
     });
 
     /* ---- Sign in / Create account buttons: go to the account subdomain ---- */
