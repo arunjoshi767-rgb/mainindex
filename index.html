@@ -2866,7 +2866,7 @@ const app = initializeApp({apiKey:'AIzaSyCksUAt5RsNb-haictwqcrqaJyL7CrnYMk',auth
 const auth = getAuth(app);
 const api = window.CleadsyAuth = {user:null,ready:false,
  getIdToken:force=>auth.currentUser?auth.currentUser.getIdToken(!!force):Promise.reject(new Error('No active Cleadsy session')),
- signOut:()=>signOut(auth), updateName:name=>updateProfile(auth.currentUser,{displayName:name}),
+ signOut:async()=>{const u=auth.currentUser;if(u){try{const token=await u.getIdToken(true);await fetch('https://cleadsybackend.onrender.com/api/auth/revoke',{method:'POST',headers:{Authorization:'Bearer '+token}});}catch(e){console.warn('Session revocation failed:',e);}}return signOut(auth);}, updateName:name=>updateProfile(auth.currentUser,{displayName:name}),
  deleteAccount:()=>auth.currentUser?deleteUser(auth.currentUser):Promise.reject(new Error('No active Cleadsy session')),
  refresh:()=>auth.currentUser&&auth.currentUser.reload()};
 async function redeemHandoff(){
