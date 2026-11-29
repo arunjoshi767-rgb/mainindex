@@ -2878,7 +2878,10 @@ async function redeemHandoff(){
  await signInWithCustomToken(auth,data.customToken);
 }
 (async()=>{try{await redeemHandoff();}catch(e){console.error('Cleadsy sign-in handoff failed',e);if(typeof showToast==='function')showToast(e.message||'Could not sign in.',{duration:6000});}
- onAuthStateChanged(auth,user=>{api.user=user||null;api.ready=true;window.dispatchEvent(new CustomEvent('cleadsy-auth',{detail:user||null}));});})();
+ onAuthStateChanged(auth,user=>{api.user=user||null;api.ready=true;window.dispatchEvent(new CustomEvent('cleadsy-auth',{detail:user||null}));});
+ async function validate(){const user=auth.currentUser;if(!user)return;try{const token=await user.getIdToken(true);const r=await fetch('https://cleadsybackend.onrender.com/api/account/entitlement',{headers:{Authorization:'Bearer '+token}});if(r.status===401)await signOut(auth);}catch(e){console.warn('Cleadsy homepage session refresh failed:',e);}}
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)validate();});window.addEventListener('focus',validate);
+})();
 </script>
 </body>
 </html>
