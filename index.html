@@ -2487,6 +2487,7 @@ Edited  script.js   +9 &minus;0</pre>
     Array.prototype.forEach.call(document.querySelectorAll('[data-plan-checkout]'), function (btn) {
       btn.addEventListener('click', function (e) {
         e.preventDefault();
+        if (btn.getAttribute('aria-disabled') === 'true') return;
         var planId = btn.getAttribute('data-plan-checkout');
         var billing = isYearly() ? 'yearly' : 'monthly';
         var u = window.__authUser || null;
