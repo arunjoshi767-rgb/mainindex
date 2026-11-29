@@ -2569,14 +2569,17 @@ Edited  script.js   +9 &minus;0</pre>
       TEMPLATES.forEach(function (tp) {
         var li = el('li', 'tpl');
         var a = el('a', 'tpl-preview');
-        a.href = tp.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
-        a.setAttribute('aria-label', 'Open template: ' + tp.title);
+        var studioUrl = new URL('https://studio.cleadsy.com/');
+        studioUrl.searchParams.set('template', tp.url);
+        studioUrl.searchParams.set('templateName', tp.title);
+        a.href = studioUrl.href; a.target = '_self'; a.rel = 'noopener';
+        a.setAttribute('aria-label', 'Edit template in Cleadsy Studio: ' + tp.title);
         var f = document.createElement('iframe');
         f.src = tp.url; f.title = 'Preview of ' + tp.title; f.loading = 'lazy'; f.tabIndex = -1;
         f.setAttribute('sandbox', 'allow-scripts allow-same-origin');
         f.setAttribute('referrerpolicy', 'no-referrer');
         a.appendChild(f);
-        a.appendChild(el('span', 'tpl-open', 'Open template ↗'));
+        a.appendChild(el('span', 'tpl-open', 'Edit in Studio ↗'));
         li.appendChild(a);
         var info = el('div', 'tpl-info');
         info.appendChild(el('h2', null, tp.title));
