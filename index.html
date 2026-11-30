@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Cleadsy</title>
-<link rel="icon" href="https://cleadsylogo.edgeone.dev/file.png">
+<link rel="icon" type="image/png" href="https://cleadsyicon.edgeone.dev/file.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..700&family=Hanken+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -843,6 +843,8 @@ html.is-loading, html.is-loading body { overflow: hidden; }
 @media(max-width:900px){#page-explore .explore-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){#page-explore .explore-wrap{padding-top:44px}#page-explore .explore-grid{grid-template-columns:1fr}#page-explore .explore-card{min-height:220px}}
 
+
+#page-templates .tpl-original { display:inline-flex; margin-top:7px; color:var(--accent); font-size:13px; text-decoration:underline; text-underline-offset:3px; }
 </style>
 </head>
 <body>
@@ -2583,6 +2585,9 @@ Edited  script.js   +9 &minus;0</pre>
         li.appendChild(a);
         var info = el('div', 'tpl-info');
         info.appendChild(el('h2', null, tp.title));
+        var original = el('a', 'tpl-original', 'Open original ↗');
+        original.href = tp.url; original.target = '_blank'; original.rel = 'noopener noreferrer';
+        info.appendChild(original);
         li.appendChild(info);
         grid.appendChild(li);
       });
