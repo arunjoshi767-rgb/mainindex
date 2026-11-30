@@ -993,9 +993,43 @@ try{
     }).then(function () { controller = null; setBusy(false); });
   });
 
+  /* ---------- Template import ---------- */
+  async function importTemplateFromQuery() {
+    var params = new URLSearchParams(location.search);
+    var templateUrl = params.get('template');
+    if (!templateUrl) return;
+    var target;
+    try { target = new URL(templateUrl); } catch (e) { return; }
+    if (target.protocol !== 'https:' || target.hostname !== 'templatesites.edgeone.dev' || target.username || target.password || (target.port && target.port !== '443')) return;
+    var title = params.get('templateName') || target.pathname.split('/').pop() || 'Imported template';
+    try {
+      var endpoint = 'https://cleadsybackend.onrender.com/api/studio/template?url=' + encodeURIComponent(target.href);
+      var response = await fetch(endpoint, { headers: { 'Accept': 'application/json' }, credentials: 'omit' });
+      var result = await response.json().catch(function () { return {}; });
+      if (!response.ok || !result.html) throw new Error(result.detail || 'The template could not be loaded.');
+      try {
+        var previous = localStorage.getItem('vs-project');
+        if (previous) localStorage.setItem('vs-project-backup-' + Date.now(), previous);
+      } catch (e) {}
+      state.name = title;
+      state.files = { 'index.html': result.html };
+      state.active = 'index.html';
+      state.undo = [];
+      $('projectName').value = state.name;
+      setMode('build'); setTab('editor'); renderAll(); persist();
+      params.delete('template'); params.delete('templateName');
+      var cleanUrl = location.pathname + (params.toString() ? '?' + params.toString() : '') + location.hash;
+      history.replaceState({}, '', cleanUrl);
+    } catch (err) {
+      state.messages.push({ role: 'ai', text: 'Could not import this template into Studio: ' + (err && err.message ? err.message : 'Unknown error') + '\nOpen the original template link from the Templates page to use it directly.' });
+      renderThread();
+    }
+  }
+
   /* ---------- Boot ---------- */
   function renderAll() { renderFiles(); renderEditor(); renderThread(); if (state.tab === 'preview') renderPreview(); }
   setMode('build'); setTab('editor'); renderAll(); syncPrompt();
+  importTemplateFromQuery();
 })();
 </script>
 </body>
