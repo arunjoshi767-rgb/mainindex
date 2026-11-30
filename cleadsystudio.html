@@ -1,0 +1,973 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cleadsy Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..700&family=Hanken+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+/* Layout: three panes under one slim bar. Files on the left, editor and preview in the middle, the agent on the right. */
+:root {
+  --bg: #F2F4F0;
+  --panel: #FAFBF9;
+  --surface: #FFFFFF;
+  --fg: #13201B;
+  --muted: #5B6B64;
+  --line: #D9DFDA;
+  --accent: #0E7C66;
+  --accent-fg: #FFFFFF;
+  --glow: rgba(14, 124, 102, 0.14);
+  --danger: #B3261E;
+  --ok: #0E7C66;
+
+  --font-display: "Bricolage Grotesque", "Helvetica Neue", Arial, sans-serif;
+  --font-body: "Hanken Grotesk", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0B1311;
+    --panel: #0F1816;
+    --surface: #121D1A;
+    --fg: #E7EEEA;
+    --muted: #8FA39A;
+    --line: #23332E;
+    --accent: #46C7A5;
+    --accent-fg: #06211B;
+    --glow: rgba(70, 199, 165, 0.16);
+    --danger: #FF8A80;
+    --ok: #46C7A5;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0B1311;
+  --panel: #0F1816;
+  --surface: #121D1A;
+  --fg: #E7EEEA;
+  --muted: #8FA39A;
+  --line: #23332E;
+  --accent: #46C7A5;
+  --accent-fg: #06211B;
+  --glow: rgba(70, 199, 165, 0.16);
+  --danger: #FF8A80;
+  --ok: #46C7A5;
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.55; -webkit-font-smoothing: antialiased; overflow: hidden; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.app {
+  height: 100%; display: grid;
+  grid-template-columns: 232px minmax(0, 1fr) 400px;
+  grid-template-rows: 56px minmax(0, 1fr);
+  grid-template-areas: "top top top" "files work agent";
+}
+
+/* ---------- Top bar ---------- */
+.top { grid-area: top; display: flex; align-items: center; gap: 16px; padding: 0 16px; border-bottom: 1px solid var(--line); background: var(--panel); }
+.brand { display: inline-flex; align-items: center; gap: 12px; font-family: var(--font-display); font-weight: 700; font-size: 22px; letter-spacing: -0.02em; }
+.brand-logo { width: 38px; height: 38px; flex-shrink: 0; display: block; }
+.brand small { font-family: var(--font-mono); font-weight: 500; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); border: 1px solid var(--line); border-radius: 999px; padding: 2px 9px; }
+.sep { width: 1px; height: 22px; background: var(--line); }
+.project-name { background: transparent; border: 1px solid transparent; border-radius: 8px; padding: 5px 9px; font-weight: 500; width: 200px; }
+.project-name:hover { border-color: var(--line); }
+.spacer { flex: 1; }
+.model { display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; background: var(--surface); }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+.dot.busy { animation: blink 0.9s ease-in-out infinite; }
+.dot.err { background: var(--danger); }
+@keyframes blink { 50% { opacity: 0.25; } }
+.btn { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 13px; border: 1px solid var(--line); border-radius: 9px; background: transparent; font-size: 14px; color: var(--fg); transition: border-color 0.15s, background 0.15s; }
+.btn:hover:not(:disabled) { border-color: var(--muted); }
+.btn:disabled { opacity: 0.4; cursor: default; }
+.btn.icon { width: 34px; padding: 0; justify-content: center; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); font-weight: 500; }
+.btn.primary:hover:not(:disabled) { border-color: var(--accent); filter: brightness(1.06); }
+
+/* ---------- Files ---------- */
+.files { grid-area: files; display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); background: var(--panel); }
+.pane-head { display: flex; align-items: center; justify-content: space-between; height: 44px; padding: 0 12px 0 16px; font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.file-list { list-style: none; margin: 0; padding: 4px 8px; overflow: auto; flex: 1; }
+.file { display: flex; align-items: center; gap: 4px; border-radius: 8px; }
+.file button.open { flex: 1; min-width: 0; text-align: left; background: none; border: 0; padding: 7px 10px; border-radius: 8px; font-family: var(--font-mono); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.file:hover button.open { color: var(--fg); }
+.file.active { background: var(--glow); }
+.file.active button.open { color: var(--fg); }
+.file .del { opacity: 0; background: none; border: 0; width: 24px; height: 24px; border-radius: 6px; color: var(--muted); }
+.file:hover .del, .file .del:focus-visible { opacity: 1; }
+.file .del:hover { color: var(--danger); }
+.new-file { display: none; padding: 4px 12px 8px; }
+.new-file.on { display: block; }
+.new-file input { width: 100%; height: 34px; border: 1px solid var(--accent); border-radius: 8px; padding: 0 10px; background: var(--surface); font-family: var(--font-mono); font-size: 13px; }
+.files-foot { padding: 12px 16px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+
+/* ---------- Work area ---------- */
+.work { grid-area: work; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--surface); }
+.tabs { display: flex; align-items: center; gap: 4px; height: 44px; padding: 0 12px; border-bottom: 1px solid var(--line); background: var(--panel); }
+.tab { height: 30px; padding: 0 14px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-size: 14px; }
+.tab[aria-selected="true"] { background: var(--glow); color: var(--fg); font-weight: 500; }
+.tab:hover { color: var(--fg); }
+.tabs .current { margin-left: 12px; font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
+.tabs .tools { margin-left: auto; display: flex; gap: 6px; }
+.tabs .btn { height: 30px; font-size: 13px; padding: 0 11px; }
+.editor { flex: 1; min-height: 0; display: flex; }
+.editor[hidden], .preview[hidden] { display: none; }
+.gutter { margin: 0; padding: 16px 10px 16px 14px; overflow: hidden; text-align: right; user-select: none; font-family: var(--font-mono); font-size: 13px; line-height: 20px; color: var(--muted); opacity: 0.7; border-right: 1px solid var(--line); min-width: 52px; }
+#code { flex: 1; min-width: 0; resize: none; border: 0; outline: 0; padding: 16px; background: var(--surface); color: var(--fg); font-family: var(--font-mono); font-size: 13px; line-height: 20px; tab-size: 2; white-space: pre; overflow: auto; }
+.preview { flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--bg); }
+.preview iframe { flex: 1; border: 0; background: #fff; width: 100%; }
+.preview .note { margin: auto; max-width: 34ch; text-align: center; color: var(--muted); }
+
+/* ---------- Agent ---------- */
+.agent { grid-area: agent; display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--line); background: var(--panel); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 9px; padding: 2px; background: var(--surface); }
+.seg button { border: 0; background: transparent; height: 26px; padding: 0 12px; border-radius: 7px; font-size: 13px; color: var(--muted); text-transform: none; letter-spacing: 0; font-family: var(--font-body); }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); font-weight: 500; }
+.thread { flex: 1; min-height: 0; overflow: auto; padding: 8px 16px 16px; display: flex; flex-direction: column; gap: 18px; }
+.intro h2 { margin: 18px 0 8px; font-family: var(--font-display); font-weight: 400; font-size: 28px; line-height: 1.1; letter-spacing: -0.03em; }
+.intro p { margin: 0; color: var(--muted); font-size: 14px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.chip { border: 1px solid var(--line); background: transparent; border-radius: 999px; padding: 6px 13px; font-size: 13px; color: var(--muted); text-align: left; }
+.chip:hover { color: var(--fg); border-color: var(--fg); }
+.msg-user { align-self: flex-end; max-width: 88%; padding: 9px 14px; border-radius: 16px 16px 4px 16px; background: var(--fg); color: var(--bg); font-size: 14px; overflow-wrap: anywhere; white-space: pre-wrap; }
+.msg-ai { display: grid; gap: 8px; }
+.meta { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.msg-ai .text { margin: 0; font-size: 14px; overflow-wrap: anywhere; white-space: pre-wrap; }
+.msg-ai.error .text { color: var(--danger); }
+.working::after { content: "..."; display: inline-block; width: 1.4em; overflow: hidden; vertical-align: bottom; animation: dots 1s steps(4, end) infinite; }
+@keyframes dots { from { width: 0; } to { width: 1.4em; } }
+
+/* Wait Animation Loader */
+.loader {
+  --w: 10ch;
+  --loader-c: var(--fg);
+  font-weight: bold;
+  font-family: var(--font-mono), monospace;
+  font-size: 22px;
+  line-height: 1.4;
+  letter-spacing: var(--w);
+  width: var(--w);
+  overflow: hidden;
+  white-space: nowrap;
+  color: #0000;
+  animation: l33 1s infinite alternate;
+  margin-block: 6px 4px;
+}
+.loader:before {
+  content: "WAIT...";
+}
+
+@keyframes l33 {
+  0%,15%,75%,100% {
+    text-shadow: 
+      calc( 0*var(--w)) 0 var(--loader-c),calc(-1*var(--w)) 0 var(--loader-c),calc(-2*var(--w)) 0 var(--loader-c),calc(-3*var(--w)) 0 var(--loader-c),calc(-4*var(--w)) 0 var(--loader-c), 
+      calc(-5*var(--w)) 0 var(--loader-c),calc(-6*var(--w)) 0 var(--loader-c),calc(-7*var(--w)) 0 var(--loader-c),calc(-8*var(--w)) 0 var(--loader-c),calc(-9*var(--w)) 0 var(--loader-c);
+  }
+  20% {
+    text-shadow: 
+      calc( 0*var(--w)) 0 var(--loader-c),calc(-1*var(--w)) 0 var(--loader-c),calc(-2*var(--w)) 0 var(--loader-c),calc(-3*var(--w)) 0 9px var(--loader-c),calc(-4*var(--w)) 0 var(--loader-c), 
+      calc(-5*var(--w)) 0 var(--loader-c),calc(-6*var(--w)) 0 var(--loader-c),calc(-7*var(--w)) 0 var(--loader-c),calc(-8*var(--w)) 0 var(--loader-c),calc(-9*var(--w)) 0 var(--loader-c);
+  }
+  25% {
+    text-shadow: 
+      calc( 0*var(--w)) 0 var(--loader-c),calc(-1*var(--w)) 0 var(--loader-c),calc(-2*var(--w)) 0 var(--loader-c),calc(-3*var(--w)) 0 var(--loader-c),calc(-4*var(--w)) 0 var(--loader-c), 
+      calc(-5*var(--w)) 0 var(--loader-c),calc(-6*var(--w)) 0 var(--loader-c),calc(-7*var(--w)) 0 7px var(--loader-c),calc(-8*var(--w)) 0 var(--loader-c),calc(-9*var(--w)) 0 var(--loader-c);
+  }
+  30% {
+    text-shadow: 
+      calc( 0*var(--w)) 0 var(--loader-c),calc(-1*var(--w)) 0 var(--loader-c),calc(-2*var(--w)) 0 var(--loader-c),calc(-3*var(--w)) 0 var(--loader-c),calc(-4*var(--w)) 0 var(--loader-c), 
+      calc(-5*var(--w)) 0 9px var(--loader-c),calc(-6*var(--w)) 0 var(--loader-c),calc(-7*var(--w)) 0 var(--loader-c),calc(-8*var(--w)) 0 var(--loader-c),calc(-9*var(--w)) 0 var(--loader-c);
+  }
+  35% {
+    text-shadow: 
+      calc( 0*var(--w)) 0 var(--loader-c),calc(-1*var(--w)) 0 var(--loader-c),calc(-2*var(--w)) 0 var(--loader-c),calc(-3*var(--w)) 0 var(--loader-c),calc(-4*var(--w)) 0 var(--loader-c), 
+      calc(-5*var(--w)) 0 var(--loader-c),calc(-6*var(--w)) 0 var(--loader-c),calc(-7*var(--w)) 0 var(--loader-c),calc(-8*var(--w)) 0 var(--loader-c),calc(-9*var(--w)) 0 7px var(--loader-c);
+  }
+  40% {
+    text-shadow: 
+      calc( 0*var(--w)) 0 5px var(--loader-c),calc(-1*var(--w)) 0 var(--loader-c),calc(-2*var(--w)) 0 var(--loader-c),calc(-3*var(--w)) 0 var(--loader-c),calc(-4*var(--w)) 0 var(--loader-c), 
+      calc(-5*var(--w)) 0 var(--loader-c),calc(-6*var(--w)) 0 var(--loader-c),calc(-7*var(--w)) 0 var(--loader-c),calc(-8*var(--w)) 0 var(--loader-c),calc(-9*var(--w)) 0 var(--loader-c);
+  }
+  45% {
+    text-shadow: 
+      calc( 0*var(--w)) 0 var(--loader-c),calc(-1*var(--w)) 0 var(--loader-c),calc(-2*var(--w)) 0 var(--loader-c),calc(-3*var(--w)) 0 var(--loader-c),calc(-4*var(--w)) 0 var(--loader-c), 
+      calc(-5*var(--w)) 0 7px var(--loader-c),calc(-6*var(--w)) 0 var(--loader-c),calc(-7*var(--w)) 0 var(--loader-c),calc(-8*var(--w)) 0 var(--loader-c),calc(-9*var(--w)) 0 var(--loader-c);
+  }
+  50% {
+    text-shadow: 
+      calc( 0*var(--w)) 0 var(--loader-c),calc(-1*var(--w)) 0 var(--loader-c),calc(-2*var(--w)) 0 var(--loader-c),calc(-3*var(--w)) 0 var(--loader-c),calc(-4*var(--w)) 0 5px var(--loader-c), 
+      calc(-5*var(--w)) 0 var(--loader-c),calc(-6*var(--w)) 0 var(--loader-c),calc(-7*var(--w)) 0 var(--loader-c),calc(-8*var(--w)) 0 var(--loader-c),calc(-9*var(--w)) 0 var(--loader-c);
+  }
+  55% {
+    text-shadow: 
+      calc( 0*var(--w)) 0 var(--loader-c),calc(-1*var(--w)) 0 var(--loader-c),calc(-2*var(--w)) 0 var(--loader-c),calc(-3*var(--w)) 0 var(--loader-c),calc(-4*var(--w)) 0 var(--loader-c), 
+      calc(-5*var(--w)) 0 var(--loader-c),calc(-6*var(--w)) 0 8px var(--loader-c),calc(-7*var(--w)) 0 var(--loader-c),calc(-8*var(--w)) 0 var(--loader-c),calc(-9*var(--w)) 0 var(--loader-c);
+  }
+  60% {
+    text-shadow: 
+      calc( 0*var(--w)) 0 var(--loader-c),calc(-1*var(--w)) 0 var(--loader-c),calc(-2*var(--w)) 0 var(--loader-c),calc(-3*var(--w)) 0 var(--loader-c),calc(-4*var(--w)) 0 var(--loader-c), 
+      calc(-5*var(--w)) 0 var(--loader-c),calc(-6*var(--w)) 0 var(--loader-c),calc(-7*var(--w)) 0 var(--loader-c),calc(-8*var(--w)) 0 5px var(--loader-c),calc(-9*var(--w)) 0 var(--loader-c);
+  }
+  65% {
+    text-shadow: 
+      calc( 0*var(--w)) 0 var(--loader-c),calc(-1*var(--w)) 0 7px var(--loader-c),calc(-2*var(--w)) 0 var(--loader-c),calc(-3*var(--w)) 0 var(--loader-c),calc(-4*var(--w)) 0 var(--loader-c), 
+      calc(-5*var(--w)) 0 var(--loader-c),calc(-6*var(--w)) 0 var(--loader-c),calc(-7*var(--w)) 0 var(--loader-c),calc(-8*var(--w)) 0 var(--loader-c),calc(-9*var(--w)) 0 var(--loader-c);
+  }
+  70% {
+    text-shadow: 
+      calc( 0*var(--w)) 0 var(--loader-c),calc(-1*var(--w)) 0 var(--loader-c),calc(-2*var(--w)) 0 9px var(--loader-c),calc(-3*var(--w)) 0 var(--loader-c),calc(-4*var(--w)) 0 var(--loader-c), 
+      calc(-5*var(--w)) 0 var(--loader-c),calc(-6*var(--w)) 0 var(--loader-c),calc(-7*var(--w)) 0 var(--loader-c),calc(-8*var(--w)) 0 var(--loader-c),calc(-9*var(--w)) 0 var(--loader-c);
+  }
+}
+.changes { display: flex; flex-direction: column; gap: 6px; }
+.change { display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; border: 1px solid var(--line); background: var(--surface); border-radius: 9px; padding: 7px 11px; font-family: var(--font-mono); font-size: 12px; }
+.change:hover { border-color: var(--accent); }
+.change .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.change .stat { white-space: nowrap; color: var(--muted); }
+.change .stat b { font-weight: 500; }
+.change .stat .add { color: var(--ok); }
+.change .stat .rem { color: var(--danger); }
+
+.composer { padding: 12px 16px 16px; border-top: 1px solid var(--line); }
+.box { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 12px 12px 10px 14px; transition: border-color 0.2s, box-shadow 0.2s; }
+.box:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--glow); }
+.box textarea { display: block; width: 100%; min-height: 44px; max-height: 180px; resize: none; border: 0; outline: 0; background: transparent; font-size: 14.5px; line-height: 1.5; padding: 2px 0; }
+.box textarea::placeholder { color: var(--muted); }
+.box-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
+.box-bar .hint { font-size: 12px; color: var(--muted); }
+.send { display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--accent); color: var(--accent-fg); }
+.send:disabled { opacity: 0.32; cursor: default; }
+.send.stop { background: var(--fg); color: var(--bg); }
+
+/* ---------- Settings dialog ---------- */
+dialog { width: min(480px, calc(100% - 32px)); border: 1px solid var(--line); border-radius: 18px; padding: 0; background: var(--surface); color: var(--fg); box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.45); }
+dialog::backdrop { background: rgba(8, 14, 12, 0.5); }
+.dlg { padding: 24px; display: grid; gap: 18px; }
+.dlg h2 { margin: 0; font-family: var(--font-display); font-weight: 500; font-size: 24px; letter-spacing: -0.02em; }
+.field { display: grid; gap: 6px; }
+.field label { font-size: 13px; font-weight: 500; }
+.field input[type="text"], .field input[type="password"] { height: 40px; border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; background: var(--bg); font-family: var(--font-mono); font-size: 13px; }
+.field input:focus { outline: 2px solid var(--accent); outline-offset: 0; }
+.field .help { font-size: 12.5px; color: var(--muted); }
+.field .row { display: flex; align-items: center; gap: 10px; }
+.field input[type="range"] { flex: 1; accent-color: var(--accent); }
+.field output { font-family: var(--font-mono); font-size: 13px; min-width: 2.5ch; }
+.warn { font-size: 12.5px; color: var(--muted); border-left: 2px solid var(--accent); padding-left: 12px; }
+.dlg-actions { display: flex; justify-content: space-between; gap: 10px; }
+.dlg-actions div { display: flex; gap: 8px; }
+
+@media (max-width: 1080px) {
+  body { overflow: auto; }
+  .app { height: auto; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; grid-template-areas: "top" "files" "work" "agent"; }
+  .files { border-right: 0; border-bottom: 1px solid var(--line); }
+  .work { height: 70vh; }
+  .agent { height: 80vh; border-left: 0; border-top: 1px solid var(--line); }
+  .top { flex-wrap: wrap; height: auto; padding: 10px 16px; }
+  .model, .sep { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+  .loader { animation: none; text-shadow: none; color: var(--fg); }
+  .loader:before { content: "WAIT..."; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <span class="brand">
+      <svg class="brand-logo" viewBox="0 0 256 256" fill="none" aria-hidden="true"><g transform="rotate(45 128 128)"><path d="M128 24 C153 24 161 42 166 61 C171 79 177 85 195 90 C214 95 232 103 232 128 C232 153 214 161 195 166 C177 171 171 177 166 195 C161 214 153 232 128 232 C103 232 95 214 90 195 C85 177 79 171 61 166 C42 161 24 153 24 128 C24 103 42 95 61 90 C79 85 85 79 90 61 C95 42 103 24 128 24 Z" fill="var(--accent)"/></g><path d="M157 91 C149 83 139 79 128 79 C102 79 84 100 84 128 C84 156 102 177 128 177 C139 177 149 173 157 165" fill="none" stroke="var(--accent-fg)" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Cleadsy <small>Studio</small>
+    </span>
+    <span class="sep"></span>
+    <label class="sr-only" for="projectName">Project name</label>
+    <input class="project-name" id="projectName" type="text" value="Focus timer" maxlength="40">
+    <a class="btn" href="ai-homepage.html" style="font-size:13px;text-decoration:none">Home</a>
+    <span class="spacer"></span>
+    <span class="model" id="modelBadge" title="The model answering your prompts"><span class="dot" id="modelDot"></span><span id="modelText">antigravity-preview-09-2026</span></span>
+    <button class="btn" id="undoBtn" type="button" disabled>Undo agent change</button>
+    <button class="btn" id="zipBtn" type="button" hidden>Export .zip</button>
+    <button class="btn icon" id="settingsBtn" type="button" aria-label="Open settings">
+      <svg width="17" height="17" viewBox="0 0 18 18" fill="none" aria-hidden="true"><circle cx="9" cy="9" r="2.6" stroke="currentColor" stroke-width="1.5"/><path d="M9 1.5v2M9 14.5v2M1.5 9h2M14.5 9h2M3.7 3.7l1.4 1.4M12.9 12.9l1.4 1.4M14.3 3.7l-1.4 1.4M5.1 12.9l-1.4 1.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+    </button>
+    <button class="btn icon" id="themeBtn" type="button" aria-label="Switch between light and dark theme">
+      <svg width="17" height="17" viewBox="0 0 18 18" fill="none" aria-hidden="true"><circle cx="9" cy="9" r="7" stroke="currentColor" stroke-width="1.6"/><path d="M9 2a7 7 0 0 1 0 14z" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <aside class="files" aria-label="Project files">
+    <div class="pane-head"><span>Files</span>
+      <button class="btn icon" id="addFileBtn" type="button" aria-label="Add a file" style="height:28px;width:28px">
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M7 2v10M2 7h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="new-file" id="newFile"><label class="sr-only" for="newFileInput">New file name</label><input id="newFileInput" type="text" placeholder="name.ext, then Enter" maxlength="60"></div>
+    <ul class="file-list" id="fileList"></ul>
+    <div class="files-foot">Edits save in this browser as you type.</div>
+  </aside>
+
+  <section class="work" aria-label="Editor and preview">
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" id="tabEditor" aria-selected="true" type="button">Editor</button>
+      <button class="tab" role="tab" id="tabPreview" aria-selected="false" type="button">Preview</button>
+      <span class="current" id="currentFile"></span>
+      <span class="tools">
+        <button class="btn" id="refreshBtn" type="button" hidden>Refresh</button>
+        <button class="btn" id="copyBtn" type="button">Copy</button>
+        <button class="btn" id="downloadBtn" type="button">Download</button>
+      </span>
+    </div>
+    <div class="editor" id="editorPane">
+      <pre class="gutter" id="gutter" aria-hidden="true">1</pre>
+      <label class="sr-only" for="code">Code editor</label>
+      <textarea id="code" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+    </div>
+    <div class="preview" id="previewPane" hidden>
+      <iframe id="frame" title="Live preview" sandbox="allow-scripts allow-forms allow-modals"></iframe>
+    </div>
+  </section>
+
+  <aside class="agent" aria-label="Agent">
+    <div class="pane-head"><span>Agent</span>
+      <span class="seg" role="group" aria-label="Agent mode">
+        <button type="button" id="modeBuild" aria-pressed="true" title="Can create and change any file in the project">Build</button>
+        <button type="button" id="modeEdit" aria-pressed="false" title="Changes only the file that is open">Edit</button>
+      </span>
+    </div>
+    <div class="thread" id="thread" aria-live="polite"></div>
+    <form class="composer" id="composer" autocomplete="off">
+      <div class="box">
+        <label class="sr-only" for="prompt">Message to the agent</label>
+        <textarea id="prompt" rows="2" placeholder="Describe what to build or change"></textarea>
+        <div class="box-bar">
+          <span class="hint" id="modeHint">Build can touch any file.</span>
+          <button class="send" id="sendBtn" type="submit" aria-label="Send" disabled>
+            <svg width="17" height="17" viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M9 14.500v-11M4 8.500l5-5 5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </div>
+    </form>
+  </aside>
+</div>
+
+<dialog id="settings">
+  <form method="dialog" class="dlg" id="settingsForm">
+    <h2>Settings</h2>
+    <div class="field">
+      <label for="keyInput">Gemini API key</label>
+      <input id="keyInput" type="password" autocomplete="off" spellcheck="false">
+      <div class="row"><label style="font-weight:400;font-size:13px"><input type="checkbox" id="showKey"> Show key</label></div>
+      <span class="help" id="keyHelp"></span>
+    </div>
+    <div class="field">
+      <label for="modelInput">Model</label>
+      <input id="modelInput" type="text" list="modelList" autocomplete="off" spellcheck="false">
+      <datalist id="modelList"><option value="antigravity-preview-09-2026"><option value="gemini-3.8-flash"></datalist>
+      <span class="help">Use an Antigravity agent id, or a Gemini model id such as gemini-3.8-flash. If an Antigravity request is rejected, the studio retries once with gemini-3.8-flash and says so.</span>
+    </div>
+    <div class="field">
+      <label for="tempInput">Creativity</label>
+      <div class="row"><input id="tempInput" type="range" min="0" max="1" step="0.1"><output id="tempOut"></output></div>
+      <span class="help">Lower is steadier for code. Higher gives more varied results.</span>
+    </div>
+    <div class="field">
+      <button class="btn" type="button" id="testBtn">Test connection</button>
+      <pre id="testOut" class="help" style="white-space:pre-wrap;margin:0;font-family:var(--font-mono);max-height:160px;overflow:auto" aria-live="polite"></pre>
+    </div>
+    <p class="warn">The key is sent only to Google's API from this browser. Anyone who can open this file can read the key inside it, so do not publish or share the file with the key in place.</p>
+    <div class="dlg-actions">
+      <button class="btn" type="button" id="resetSettings">Restore defaults</button>
+      <div><button class="btn" type="button" id="cancelSettings">Cancel</button><button class="btn primary" type="submit" value="save" id="saveSettings">Save</button></div>
+    </div>
+  </form>
+</dialog>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ------------------------------------------------------------------
+     Configuration. The key below is the one you supplied. Move it out of
+     this file (or use the Settings panel) before putting the page online.
+  ------------------------------------------------------------------ */
+  var CONFIG = {
+    API_KEY: 'AQ.Ab8RN6KEwdsjbsiyV5JVcxr7HAoHidbznb9r5VeAso8nq6RemQ',
+    MODEL: 'antigravity-preview-09-2026',
+    FALLBACK_TEXT_MODEL: 'gemini-3.8-flash',
+    BASE: 'https://generativelanguage.googleapis.com/v1beta/',
+    TEMPERATURE: 0.3
+  };
+
+  var $ = function (id) { return document.getElementById(id); };
+  var root = document.documentElement;
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- Theme ---------- */
+  try { var th = localStorage.getItem('vs-theme'); if (th === 'light' || th === 'dark') root.setAttribute('data-theme', th); } catch (e) {}
+  function isDark() { var t = root.getAttribute('data-theme'); return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; }
+  $('themeBtn').addEventListener('click', function () {
+    var n = isDark() ? 'light' : 'dark';
+    root.setAttribute('data-theme', n);
+    try { localStorage.setItem('vs-theme', n); } catch (e) {}
+  });
+
+  /* ---------- Settings ---------- */
+  var settings = { key: CONFIG.API_KEY, model: CONFIG.MODEL, temp: CONFIG.TEMPERATURE, customKey: false };
+  try {
+    var s = JSON.parse(localStorage.getItem('vs-settings2') || 'null');
+    if (s) {
+      if (s.key) { settings.key = s.key; settings.customKey = true; }
+      if (s.model) settings.model = s.model;
+      if (typeof s.temp === 'number') settings.temp = s.temp;
+    }
+  } catch (e) {}
+  function saveSettings() {
+    try { localStorage.setItem('vs-settings2', JSON.stringify({ key: settings.customKey ? settings.key : '', model: settings.model, temp: settings.temp })); } catch (e) {}
+  }
+  function setBadge(text, state) {
+    $('modelText').textContent = text;
+    $('modelDot').className = 'dot' + (state ? ' ' + state : '');
+  }
+  setBadge(settings.model);
+
+  var dlg = $('settings');
+  function keyHint() {
+    var k = settings.key || '';
+    $('keyHelp').textContent = k ? ('Using ' + (settings.customKey ? 'the key you saved in this browser' : 'the key built into this file') + ', ending in ' + k.slice(-4) + '.') : 'No key set. Paste one to use the agent.';
+  }
+  function openSettings() {
+    $('keyInput').value = settings.key;
+    $('keyInput').type = 'password'; $('showKey').checked = false;
+    $('modelInput').value = settings.model;
+    $('tempInput').value = settings.temp; $('tempOut').textContent = Number(settings.temp).toFixed(1);
+    keyHint();
+    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+  }
+  $('settingsBtn').addEventListener('click', openSettings);
+  $('showKey').addEventListener('change', function () { $('keyInput').type = this.checked ? 'text' : 'password'; });
+  $('tempInput').addEventListener('input', function () { $('tempOut').textContent = Number(this.value).toFixed(1); });
+  $('testBtn').addEventListener('click', function () {
+    var out = $('testOut'), key = $('keyInput').value.trim(), lines = [];
+    function show(l) { lines.push(l); out.textContent = lines.join('\n'); }
+    out.textContent = 'Testing...';
+    var H = { 'Content-Type': 'application/json', 'x-goog-api-key': key };
+    function step(label, url, opts) {
+      return fetch(url, opts).then(function (r) {
+        return r.text().then(function (t) { show(label + ': HTTP ' + r.status + (r.ok ? ' ok' : ' ' + t.slice(0, 220))); return r.ok; });
+      }, function (e) { show(label + ': blocked before reaching Google (' + e.message + '). Open the file directly in Chrome, Edge or Firefox.'); return false; });
+    }
+    step('Key check', CONFIG.BASE + 'models?pageSize=1', { headers: H }).then(function (ok) {
+      if (!ok) return;
+      return step('Antigravity', CONFIG.BASE + 'interactions', { method: 'POST', headers: H, body: JSON.stringify({ agent: $('modelInput').value.trim() || CONFIG.MODEL, input: 'Reply with the word ready.', environment: 'remote' }) })
+        .then(function (ok2) { if (!ok2) return step('Gemini text model', CONFIG.BASE + 'models/' + CONFIG.FALLBACK_TEXT_MODEL + ':generateContent', { method: 'POST', headers: H, body: JSON.stringify({ contents: [{ parts: [{ text: 'Reply with the word ready.' }] }] }) }); });
+    });
+  });
+  $('cancelSettings').addEventListener('click', function () { dlg.close(); });
+  $('resetSettings').addEventListener('click', function () {
+    settings = { key: CONFIG.API_KEY, model: CONFIG.MODEL, temp: CONFIG.TEMPERATURE, customKey: false };
+    saveSettings(); setBadge(settings.model); dlg.close();
+  });
+  $('settingsForm').addEventListener('submit', function () {
+    var k = $('keyInput').value.trim();
+    settings.customKey = k !== CONFIG.API_KEY;
+    settings.key = k;
+    settings.model = $('modelInput').value.trim() || CONFIG.MODEL;
+    settings.temp = Number($('tempInput').value);
+    saveSettings(); setBadge(settings.model);
+  });
+
+  /* ---------- Project state ---------- */
+  var STARTER = {
+    'index.html': [
+      '<!doctype html>',
+      '<html lang="en">',
+      '<head>',
+      '  <meta charset="utf-8">',
+      '  <meta name="viewport" content="width=device-width, initial-scale=1">',
+      '  <title>Focus Timer</title>',
+      '  <link rel="stylesheet" href="style.css">',
+      '</head>',
+      '<body>',
+      '  <main class="card">',
+      '    <p class="label">Focus session</p>',
+      '    <h1 id="time">25:00</h1>',
+      '    <div class="row">',
+      '      <button id="toggle">Start</button>',
+      '      <button id="reset" class="ghost">Reset</button>',
+      '    </div>',
+      '  </main>',
+      '  <script src="script.js"><\/script>',
+      '</body>',
+      '</html>'
+    ].join('\n'),
+    'style.css': [
+      ':root { --bg: #f2f4f0; --fg: #13201b; --accent: #0e7c66; }',
+      '* { box-sizing: border-box; }',
+      'body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--bg); color: var(--fg); font-family: system-ui, sans-serif; }',
+      '.card { text-align: center; padding: 40px 56px; background: #fff; border-radius: 24px; box-shadow: 0 20px 50px -24px rgba(19, 32, 27, 0.35); }',
+      '.label { margin: 0; font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; color: #5b6b64; }',
+      'h1 { margin: 8px 0 24px; font-size: 84px; font-weight: 300; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }',
+      '.row { display: flex; gap: 10px; justify-content: center; }',
+      'button { border: 0; border-radius: 999px; padding: 11px 26px; font-size: 16px; background: var(--accent); color: #fff; cursor: pointer; }',
+      'button.ghost { background: transparent; color: var(--fg); box-shadow: inset 0 0 0 1px #d9dfda; }'
+    ].join('\n'),
+    'script.js': [
+      'var total = 25 * 60;',
+      'var left = total;',
+      'var timer = null;',
+      'var time = document.getElementById("time");',
+      'var toggle = document.getElementById("toggle");',
+      'var reset = document.getElementById("reset");',
+      '',
+      'function render() {',
+      '  var m = String(Math.floor(left / 60)).padStart(2, "0");',
+      '  var s = String(left % 60).padStart(2, "0");',
+      '  time.textContent = m + ":" + s;',
+      '}',
+      '',
+      'function stop() {',
+      '  clearInterval(timer);',
+      '  timer = null;',
+      '  toggle.textContent = "Start";',
+      '}',
+      '',
+      'toggle.addEventListener("click", function () {',
+      '  if (timer) { stop(); return; }',
+      '  toggle.textContent = "Pause";',
+      '  timer = setInterval(function () {',
+      '    left--;',
+      '    render();',
+      '    if (left <= 0) { stop(); left = total; render(); }',
+      '  }, 1000);',
+      '});',
+      '',
+      'reset.addEventListener("click", function () { stop(); left = total; render(); });',
+      'render();'
+    ].join('\n')
+  };
+
+  var state = { name: 'Focus timer', files: {}, active: 'index.html', mode: 'build', tab: 'editor', undo: [], chat: [], messages: [], busy: false };
+  try {
+    var p = JSON.parse(localStorage.getItem('vs-project') || 'null');
+    if (p && p.files && Object.keys(p.files).length) { state.name = p.name || state.name; state.files = p.files; state.active = p.active in p.files ? p.active : Object.keys(p.files)[0]; }
+  } catch (e) {}
+  if (!Object.keys(state.files).length) state.files = JSON.parse(JSON.stringify(STARTER));
+  $('projectName').value = state.name;
+
+  var saveTimer;
+  function persist() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(function () {
+      try { localStorage.setItem('vs-project', JSON.stringify({ name: state.name, files: state.files, active: state.active })); } catch (e) {}
+    }, 300);
+  }
+  function snapshot(label) {
+    state.undo.push({ label: label, files: JSON.parse(JSON.stringify(state.files)), active: state.active });
+    if (state.undo.length > 20) state.undo.shift();
+    $('undoBtn').disabled = false;
+  }
+  $('undoBtn').addEventListener('click', function () {
+    var s = state.undo.pop();
+    if (!s) return;
+    state.files = s.files; state.active = s.active in s.files ? s.active : Object.keys(s.files)[0];
+    $('undoBtn').disabled = state.undo.length === 0;
+    renderAll(); persist();
+  });
+  $('projectName').addEventListener('input', function () { state.name = this.value; persist(); });
+
+  /* ---------- File list ---------- */
+  function renderFiles() {
+    var ul = $('fileList'); ul.textContent = '';
+    Object.keys(state.files).forEach(function (path) {
+      var li = document.createElement('li'); li.className = 'file' + (path === state.active ? ' active' : '');
+      var open = document.createElement('button'); open.type = 'button'; open.className = 'open'; open.textContent = path; open.title = path;
+      open.addEventListener('click', function () { state.active = path; renderAll(); persist(); });
+      var del = document.createElement('button'); del.type = 'button'; del.className = 'del'; del.textContent = '×'; del.setAttribute('aria-label', 'Delete ' + path);
+      del.addEventListener('click', function () {
+        if (Object.keys(state.files).length < 2) return;
+        snapshot('delete ' + path);
+        delete state.files[path];
+        if (state.active === path) state.active = Object.keys(state.files)[0];
+        renderAll(); persist();
+      });
+      li.appendChild(open); li.appendChild(del); ul.appendChild(li);
+    });
+  }
+  $('addFileBtn').addEventListener('click', function () {
+    $('newFile').classList.toggle('on');
+    if ($('newFile').classList.contains('on')) $('newFileInput').focus();
+  });
+  $('newFileInput').addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { this.value = ''; $('newFile').classList.remove('on'); }
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      var n = cleanPath(this.value);
+      if (!n) return;
+      if (!(n in state.files)) { snapshot('new ' + n); state.files[n] = ''; }
+      state.active = n; this.value = ''; $('newFile').classList.remove('on');
+      renderAll(); persist(); $('code').focus();
+    }
+  });
+  function cleanPath(p) {
+    if (typeof p !== 'string') return '';
+    p = p.trim().replace(/\\/g, '/').replace(/^\/+/, '');
+    if (!p || p.length > 80 || /\.\./.test(p) || /[<>:"|?*\u0000-\u001f]/.test(p)) return '';
+    return p;
+  }
+
+  /* ---------- Editor ---------- */
+  var code = $('code'), gutter = $('gutter');
+  function renderGutter() {
+    var n = code.value.split('\n').length, out = new Array(n);
+    for (var i = 0; i < n; i++) out[i] = i + 1;
+    gutter.textContent = out.join('\n');
+    gutter.scrollTop = code.scrollTop;
+  }
+  function renderEditor() {
+    code.value = state.files[state.active] || '';
+    $('currentFile').textContent = state.active;
+    renderGutter();
+  }
+  code.addEventListener('input', function () { state.files[state.active] = code.value; renderGutter(); persist(); });
+  code.addEventListener('scroll', function () { gutter.scrollTop = code.scrollTop; });
+  code.addEventListener('keydown', function (e) {
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      var s = code.selectionStart, en = code.selectionEnd;
+      code.value = code.value.slice(0, s) + '  ' + code.value.slice(en);
+      code.selectionStart = code.selectionEnd = s + 2;
+      code.dispatchEvent(new Event('input'));
+    }
+  });
+  function flash(btn, text) {
+    var old = btn.textContent; btn.textContent = text;
+    setTimeout(function () { btn.textContent = old; }, 1200);
+  }
+  $('copyBtn').addEventListener('click', function () {
+    var b = this;
+    function fallback() { code.select(); try { document.execCommand('copy'); flash(b, 'Copied'); } catch (e) { flash(b, 'Press Ctrl+C'); } }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code.value).then(function () { flash(b, 'Copied'); }, fallback); else fallback();
+  });
+  function download(name, blob) {
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name.split('/').pop();
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  }
+  $('downloadBtn').addEventListener('click', function () { download(state.active, new Blob([code.value], { type: 'text/plain' })); });
+  if (window.JSZip) {
+    $('zipBtn').hidden = false;
+    $('zipBtn').addEventListener('click', function () {
+      var z = new JSZip();
+      Object.keys(state.files).forEach(function (p) { z.file(p, state.files[p]); });
+      z.generateAsync({ type: 'blob' }).then(function (b) { download((state.name || 'project').replace(/\s+/g, '-').toLowerCase() + '.zip', b); });
+    });
+  }
+
+  /* ---------- Tabs and preview ---------- */
+  function setTab(t) {
+    state.tab = t;
+    $('tabEditor').setAttribute('aria-selected', t === 'editor');
+    $('tabPreview').setAttribute('aria-selected', t === 'preview');
+    $('editorPane').hidden = t !== 'editor';
+    $('previewPane').hidden = t !== 'preview';
+    $('copyBtn').hidden = $('downloadBtn').hidden = t !== 'editor';
+    $('refreshBtn').hidden = t !== 'preview';
+    if (t === 'preview') renderPreview();
+  }
+  $('tabEditor').addEventListener('click', function () { setTab('editor'); });
+  $('tabPreview').addEventListener('click', function () { setTab('preview'); });
+  $('refreshBtn').addEventListener('click', renderPreview);
+  function renderPreview() {
+    var frame = $('frame');
+    var names = Object.keys(state.files).filter(function (n) { return /\.html?$/i.test(n); });
+    var entry = state.files['index.html'] !== undefined ? 'index.html' : names[0];
+    if (!entry) { frame.srcdoc = '<body style="font-family:system-ui;color:#555;display:grid;place-items:center;height:100vh;margin:0">Add an index.html file to see a preview.</body>'; return; }
+    var html = state.files[entry];
+    html = html.replace(/<link\b[^>]*\bhref=["']([^"']+)["'][^>]*>/gi, function (m, href) {
+      var f = href.replace(/^\.?\//, '');
+      return (state.files[f] !== undefined && /stylesheet/i.test(m)) ? '<style>\n' + state.files[f] + '\n</style>' : m;
+    });
+    html = html.replace(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>\s*<\/script>/gi, function (m, src) {
+      var f = src.replace(/^\.?\//, '');
+      return state.files[f] !== undefined ? '<script>\n' + state.files[f].replace(/<\/script/gi, '<\\/script') + '\n<\/script>' : m;
+    });
+    frame.srcdoc = html;
+  }
+
+  /* ---------- Agent ---------- */
+  function setMode(m) {
+    state.mode = m;
+    $('modeBuild').setAttribute('aria-pressed', m === 'build');
+    $('modeEdit').setAttribute('aria-pressed', m === 'edit');
+    $('modeHint').textContent = m === 'build' ? 'Build can touch any file.' : 'Edit changes only the open file.';
+  }
+  $('modeBuild').addEventListener('click', function () { setMode('build'); });
+  $('modeEdit').addEventListener('click', function () { setMode('edit'); });
+
+  var SUGGESTIONS = ['Add a dark mode toggle', 'Make the layout responsive', 'Add a sound when the timer ends', 'Explain what script.js does'];
+  function renderThread() {
+    var t = $('thread'); t.textContent = '';
+    if (!state.messages.length) {
+      var intro = document.createElement('div'); intro.className = 'intro';
+      var h = document.createElement('h2'); h.textContent = 'What are we building?';
+      var p = document.createElement('p'); p.textContent = 'Describe a feature, a fix or a whole page. The agent writes the files and you see the result in Preview. Use Edit to limit changes to the open file.';
+      var chips = document.createElement('div'); chips.className = 'chips';
+      SUGGESTIONS.forEach(function (s) {
+        var c = document.createElement('button'); c.type = 'button'; c.className = 'chip'; c.textContent = s;
+        c.addEventListener('click', function () { $('prompt').value = s; syncPrompt(); $('prompt').focus(); });
+        chips.appendChild(c);
+      });
+      intro.appendChild(h); intro.appendChild(p); intro.appendChild(chips); t.appendChild(intro);
+      return;
+    }
+    state.messages.forEach(function (m) {
+      if (m.role === 'user') {
+        var u = document.createElement('div'); u.className = 'msg-user'; u.textContent = m.text; t.appendChild(u); return;
+      }
+      var a = document.createElement('div'); a.className = 'msg-ai' + (m.error ? ' error' : '');
+      var meta = document.createElement('div'); meta.className = 'meta';
+      meta.textContent = m.pending ? 'Cleadsy is working' : ('Cleadsy' + (m.model ? ' · ' + m.model : ''));
+      a.appendChild(meta);
+      if (m.pending) {
+        var loader = document.createElement('div');
+        loader.className = 'loader';
+        loader.setAttribute('aria-label', 'Loading response');
+        a.appendChild(loader);
+      } else {
+        var tx = document.createElement('p'); tx.className = 'text'; tx.textContent = m.text || '';
+        a.appendChild(tx);
+      }
+      if (m.note) { var nt = document.createElement('div'); nt.className = 'meta'; nt.textContent = m.note; a.appendChild(nt); }
+      if (m.changes && m.changes.length) {
+        var cs = document.createElement('div'); cs.className = 'changes';
+        m.changes.forEach(function (c) {
+          var b = document.createElement('button'); b.type = 'button'; b.className = 'change';
+          var nm = document.createElement('span'); nm.className = 'name'; nm.textContent = (c.isNew ? 'New  ' : 'Edited  ') + c.path;
+          var st = document.createElement('span'); st.className = 'stat';
+          var ad = document.createElement('b'); ad.className = 'add'; ad.textContent = '+' + c.added;
+          var rm = document.createElement('b'); rm.className = 'rem'; rm.textContent = ' −' + c.removed;
+          st.appendChild(ad); st.appendChild(rm); b.appendChild(nm); b.appendChild(st);
+          b.addEventListener('click', function () { if (c.path in state.files) { state.active = c.path; setTab('editor'); renderAll(); } });
+          cs.appendChild(b);
+        });
+        a.appendChild(cs);
+      }
+      t.appendChild(a);
+    });
+    t.scrollTop = t.scrollHeight;
+  }
+
+  var prompt = $('prompt'), sendBtn = $('sendBtn'), controller = null;
+  function syncPrompt() {
+    sendBtn.disabled = !state.busy && prompt.value.trim() === '';
+    prompt.style.height = 'auto'; prompt.style.height = Math.min(prompt.scrollHeight, 180) + 'px';
+  }
+  prompt.addEventListener('input', syncPrompt);
+  prompt.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!state.busy && prompt.value.trim()) $('composer').requestSubmit(); }
+  });
+  function setBusy(b) {
+    state.busy = b;
+    sendBtn.classList.toggle('stop', b);
+    sendBtn.setAttribute('aria-label', b ? 'Stop' : 'Send');
+    sendBtn.innerHTML = b
+      ? '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><rect x="2" y="2" width="10" height="10" rx="2" fill="currentColor"/></svg>'
+      : '<svg width="17" height="17" viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M9 14.500v-11M4 8.500l5-5 5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    syncPrompt();
+  }
+
+  var SYSTEM = [
+    'You are Cleadsy, a careful coding agent inside a small browser studio.',
+    'The user keeps a project made of plain files. Build or edit code on request.',
+    'Rules:',
+    '- Do not use any sandbox tools or write files there. Answer directly.',
+    '- Reply with a single JSON object and nothing else: {"summary": string, "files": [{"path": string, "content": string}]}.',
+    '- "summary" is two or three plain sentences about what you did or, for questions, the answer.',
+    '- For every file you create or change, return its COMPLETE new content. Leave unchanged files out. Return an empty "files" array when no change is needed (for example when asked to explain code).',
+    '- Prefer plain HTML, CSS and JavaScript that runs in a browser with no build step. Keep file paths flat, like index.html, style.css, script.js.',
+    '- Keep index.html linking to local files with relative paths (style.css, script.js).',
+    '- Write clean, readable, working code. Do not wrap file content in markdown fences.',
+    '- In Edit mode, change only the active file.'
+  ].join('\n');
+
+  function projectContext() {
+    var budget = 60000, out = [];
+    Object.keys(state.files).forEach(function (p) {
+      var c = state.files[p];
+      if (budget <= 0) return;
+      if (c.length > budget) c = c.slice(0, budget) + '\n[truncated]';
+      budget -= c.length;
+      out.push('=== ' + p + ' ===\n' + c + '\n=== end of ' + p + ' ===');
+    });
+    return out.join('\n\n');
+  }
+
+  function errFrom(res, j) {
+    var msg = (j && j.error && j.error.message) || '';
+    var e = new Error((msg || ('Request failed with status ' + res.status + '.')) + ' [HTTP ' + res.status + ']'); e.status = res.status; return e;
+  }
+  function collectText(node, out) {
+    if (!node) return;
+    if (typeof node === 'string') return;
+    if (Array.isArray(node)) { node.forEach(function (n) { collectText(n, out); }); return; }
+    if (typeof node === 'object') {
+      if (typeof node.text === 'string' && node.text) out.push(node.text);
+      ['content', 'parts', 'output', 'outputs', 'message', 'result'].forEach(function (k) { if (node[k]) collectText(node[k], out); });
+    }
+  }
+  function extractText(d) {
+    if (!d) return '';
+    if (typeof d.output_text === 'string' && d.output_text) return d.output_text;
+    var steps = Array.isArray(d.steps) ? d.steps : [];
+    for (var i = steps.length - 1; i >= 0; i--) {
+      var s = steps[i], t = String(s && (s.type || s.role) || '');
+      if (/user|input|tool|call|thought/i.test(t) && !/output|model|response/i.test(t)) continue;
+      var out = []; collectText(s, out);
+      if (out.length) return out.join('');
+    }
+    var all = []; collectText(d.outputs || d.output || d, all);
+    return all.join('');
+  }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function viaInteractions(model, prompt, signal) {
+    var headers = { 'Content-Type': 'application/json', 'x-goog-api-key': settings.key };
+    return fetch(CONFIG.BASE + 'interactions', {
+      method: 'POST', signal: signal, headers: headers,
+      body: JSON.stringify({ agent: model, input: prompt, environment: 'remote' })
+    }).then(function (res) {
+      if (!res.ok) return res.json().catch(function () { return {}; }).then(function (j) { throw errFrom(res, j); });
+      return res.json();
+    }).then(function poll(d) {
+      if (d && d.id && /in_progress|running|queued|pending/i.test(String(d.status || ''))) {
+        return sleep(2500).then(function () {
+          return fetch(CONFIG.BASE + 'interactions/' + encodeURIComponent(d.id), { headers: headers, signal: signal })
+            .then(function (r) { if (!r.ok) return r.json().catch(function () { return {}; }).then(function (j) { throw errFrom(r, j); }); return r.json(); })
+            .then(poll);
+        });
+      }
+      if (d && /fail|error|cancel/i.test(String(d.status || ''))) throw new Error('The agent run ended with status "' + d.status + '".');
+      var text = extractText(d);
+      if (!text) throw new Error('The agent returned no text. Raw reply: ' + JSON.stringify(d).slice(0, 300));
+      return { text: text, model: model };
+    });
+  }
+  function viaGenerate(model, prompt, signal) {
+    return fetch(CONFIG.BASE + 'models/' + encodeURIComponent(model) + ':generateContent', {
+      method: 'POST', signal: signal,
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': settings.key },
+      body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: settings.temp } })
+    }).then(function (res) {
+      if (!res.ok) return res.json().catch(function () { return {}; }).then(function (j) { throw errFrom(res, j); });
+      return res.json().then(function (data) {
+        var cand = data && data.candidates && data.candidates[0];
+        var text = cand && cand.content && cand.content.parts ? cand.content.parts.map(function (x) { return x.text || ''; }).join('') : '';
+        if (!text) throw new Error('The model returned no content (' + ((data && data.promptFeedback && data.promptFeedback.blockReason) || (cand && cand.finishReason) || 'empty response') + ').');
+        return { text: text, model: model, finish: cand && cand.finishReason };
+      });
+    });
+  }
+  function generate(prompt, signal) {
+    var model = settings.model;
+    if (/^antigravity/i.test(model)) {
+      return viaInteractions(model, prompt, signal).catch(function (err) {
+        if (err && err.name === 'AbortError') throw err;
+        if (err && (err.status === 400 || err.status === 404)) {
+          return viaGenerate(CONFIG.FALLBACK_TEXT_MODEL, prompt, signal).then(function (r) { r.fellBack = true; r.reason = err.message; return r; });
+        }
+        throw err;
+      });
+    }
+    return viaGenerate(model, prompt, signal);
+  }
+
+  function parseReply(text) {
+    var t = text.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+    try { return JSON.parse(t); } catch (e) {}
+    var a = t.indexOf('{'), b = t.lastIndexOf('}');
+    if (a >= 0 && b > a) { try { return JSON.parse(t.slice(a, b + 1)); } catch (e) {} }
+    return null;
+  }
+  function lineDiff(a, b) {
+    var m = {}, added = 0, removed = 0;
+    a.split('\n').forEach(function (l) { m[l] = (m[l] || 0) + 1; });
+    b.split('\n').forEach(function (l) { if (m[l] > 0) m[l]--; else added++; });
+    Object.keys(m).forEach(function (k) { removed += m[k]; });
+    return { added: added, removed: removed };
+  }
+
+  $('composer').addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (state.busy) { if (controller) controller.abort(); return; }
+    var text = prompt.value.trim();
+    if (!text) return;
+    if (!settings.key) { openSettings(); return; }
+
+    state.messages.push({ role: 'user', text: text });
+    var pending = { role: 'ai', pending: true, text: '' };
+    state.messages.push(pending);
+    prompt.value = ''; setBusy(true); renderThread();
+    setBadge(settings.model, 'busy');
+
+    var modeNow = state.mode, activeNow = state.active;
+    var userPart = 'Mode: ' + modeNow + '\nActive file: ' + activeNow + '\n\nProject files:\n' + projectContext() + '\n\nRequest:\n' + text;
+    var history = state.chat.slice(-8).map(function (c) { return (c.role === 'user' ? 'User: ' : 'Assistant: ') + c.text; }).join('\n');
+    var full = SYSTEM + '\n\n' + (history ? 'Earlier in this conversation:\n' + history + '\n\n' : '') + userPart;
+    controller = new AbortController();
+
+    generate(full, controller.signal).then(function (r) {
+      var data = parseReply(r.text), changes = [], note = '';
+      var summary = data && typeof data.summary === 'string' ? data.summary : (data ? 'Done.' : r.text);
+      if (!data) note = 'The reply was not in the expected format, so no files were changed.';
+      var incoming = data && Array.isArray(data.files) ? data.files : [];
+      var valid = [];
+      incoming.forEach(function (f) {
+        var path = cleanPath(f && f.path);
+        if (!path || typeof f.content !== 'string') return;
+        if (modeNow === 'edit' && path !== activeNow) { note = 'Edit mode kept changes to the open file only.'; return; }
+        valid.push({ path: path, content: f.content });
+      });
+      if (valid.length) {
+        snapshot('agent');
+        valid.forEach(function (f) {
+          var old = state.files[f.path], isNew = old === undefined, d = lineDiff(old || '', f.content);
+          state.files[f.path] = f.content;
+          changes.push({ path: f.path, isNew: isNew, added: d.added, removed: d.removed });
+        });
+        if (!(state.active in state.files) || !changes.some(function (c) { return c.path === state.active; })) state.active = changes[0].path;
+      }
+      if (r.fellBack) note = (note ? note + ' ' : '') + settings.model + ' was rejected (' + String(r.reason || '').slice(0, 140) + '), so ' + r.model + ' answered.';
+      if (r.finish === 'MAX_TOKENS') note = (note ? note + ' ' : '') + 'The reply hit the length limit and may be incomplete.';
+      pending.pending = false; pending.text = summary; pending.model = r.model; pending.note = note; pending.changes = changes;
+      state.chat.push({ role: 'user', text: text }, { role: 'model', text: summary });
+      setBadge(r.model);
+      renderAll(); persist();
+      if (changes.length && state.tab === 'editor' && changes.some(function (c) { return /\.(html?|css|js)$/i.test(c.path); })) setTab('preview');
+    }).catch(function (err) {
+      pending.pending = false; pending.error = true;
+      if (err && err.name === 'AbortError') { pending.error = false; pending.text = 'Stopped.'; setBadge(settings.model); }
+      else {
+        var m = err && err.message ? err.message : 'Something went wrong.';
+        if (err instanceof TypeError) m = 'Could not reach the Gemini API. Open this file directly in Chrome, Edge or Firefox (double-click it) and check your connection. Previews inside other apps block requests to other sites.';
+        else if (err && (err.status === 400 || err.status === 401 || err.status === 403) && /api key|permission|credential|unauthenticated/i.test(m)) m += ' Open Settings to check the key.';
+        pending.text = m; setBadge(settings.model, 'err');
+      }
+      renderThread();
+    }).then(function () { controller = null; setBusy(false); });
+  });
+
+  /* ---------- Boot ---------- */
+  function renderAll() { renderFiles(); renderEditor(); renderThread(); if (state.tab === 'preview') renderPreview(); }
+  setMode('build'); setTab('editor'); renderAll(); syncPrompt();
+})();
+</script>
+</body>
+</html>

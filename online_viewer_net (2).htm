@@ -1,0 +1,1071 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sign in | Cleadsy</title>
+<link rel="icon" href="https://cleadsylogo.edgeone.dev/file.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300..700&family=Hanken+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+
+<style>
+:root {
+  --bg:#F2F4F0;--surface:#FFFFFF;--fg:#13201B;--muted:#5B6B64;
+  --line:#D9DFDA;--accent:#0E7C66;--logo-filter:url(#tint-light);
+  --accent-fg:#FFFFFF;--glow:rgba(14,124,102,.16);
+  --dot:rgba(19,32,27,.13);--danger:#B3402A;
+  --shadow:0 1px 2px rgba(19,32,27,.06),0 28px 64px -28px rgba(19,32,27,.28);
+  --font-display:"Bricolage Grotesque","Helvetica Neue",Arial,sans-serif;
+  --font-body:"Hanken Grotesk","Helvetica Neue",Arial,sans-serif;
+  --font-mono:"JetBrains Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+}
+@media(prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0B1311;--surface:#121D1A;--fg:#E7EEEA;--muted:#8FA39A;
+    --line:#23332E;--accent:#46C7A5;--logo-filter:url(#tint-dark);
+    --accent-fg:#06211B;--glow:rgba(70,199,165,.17);
+    --dot:rgba(231,238,234,.09);--danger:#F0826A;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 28px 64px -28px rgba(0,0,0,.7);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0B1311;--surface:#121D1A;--fg:#E7EEEA;--muted:#8FA39A;
+  --line:#23332E;--accent:#46C7A5;--logo-filter:url(#tint-dark);
+  --accent-fg:#06211B;--glow:rgba(70,199,165,.17);
+  --dot:rgba(231,238,234,.09);--danger:#F0826A;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 28px 64px -28px rgba(0,0,0,.7);
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:var(--bg);color:var(--fg);
+  font-family:var(--font-body);font-size:16px;line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.wrap{
+  width:100%;max-width:1160px;margin-inline:auto;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+}
+.brand-logo,.drawer-brand img,#page-home .finale img.big{filter:var(--logo-filter)}
+.brand-logo{width:44px;height:44px;flex-shrink:0;display:block;object-fit:contain}
+.toast{
+  position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom,0px));
+  transform:translateX(-50%);display:flex;align-items:center;gap:16px;
+  padding:10px 12px 10px 18px;background:var(--fg);color:var(--bg);
+  border-radius:999px;font-size:14px;box-shadow:var(--shadow);z-index:20;
+  white-space:normal;
+}
+.toast[hidden]{display:none}
+.toast button,.toast a{
+  background:none;border:0;color:inherit;font-weight:600;
+  text-decoration:underline;text-underline-offset:3px;padding:4px 8px;
+}
+#page-signin{
+  min-height:100vh;min-height:100dvh;display:flex;
+  align-items:center;padding-block:32px;
+}
+#page-signin .auth-container{
+  display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);
+  gap:48px;align-items:stretch;background:var(--surface);
+  border:1px solid var(--line);border-radius:28px;
+  box-shadow:var(--shadow);overflow:hidden;min-height:640px;
+}
+#page-signin .auth-form-side{
+  padding:48px 48px 40px;display:flex;flex-direction:column;justify-content:center;
+}
+#page-signin .auth-card{width:100%;max-width:420px;margin:0 auto}
+#page-signin h1{
+  margin:0;font-family:var(--font-display);font-weight:400;
+  font-size:clamp(32px,3.2vw,42px);line-height:1.08;letter-spacing:-.035em;
+}
+#page-signin .auth-head{display:flex;align-items:center;gap:14px}
+#page-signin .auth-logo{width:52px;height:52px}
+#page-signin .auth-sub{margin:10px 0 0;color:var(--muted);font-size:15px}
+#page-signin .auth-seg[hidden]{display:none}
+#page-signin .auth-seg{
+  display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:28px;
+  padding:4px;border:1px solid var(--line);border-radius:999px;background:var(--bg);
+}
+#page-signin .auth-seg button{
+  height:38px;border:0;border-radius:999px;background:transparent;
+  color:var(--muted);font-size:14px;font-weight:500;
+  transition:background .15s,color .15s;
+}
+#page-signin .auth-seg button[aria-selected="true"]{
+  background:var(--fg);color:var(--bg);font-weight:600;
+}
+#page-signin form{display:grid;gap:16px;margin-top:24px}
+#page-signin .field{display:grid;gap:6px}
+#page-signin .field[hidden]{display:none}
+#page-signin .field label,#page-signin .label-row{font-size:13.5px;font-weight:500}
+#page-signin .label-row{display:flex;justify-content:space-between;align-items:baseline}
+#page-signin .label-row a{font-weight:400;font-size:13px;color:var(--muted);text-underline-offset:3px}
+#page-signin .label-row a:hover{color:var(--fg)}
+#page-signin .input{position:relative}
+#page-signin .input input{
+  width:100%;height:46px;padding:0 14px;border:1px solid var(--line);
+  border-radius:12px;background:var(--bg);font-size:15px;color:var(--fg);
+  transition:border-color .15s,box-shadow .15s;outline:0;
+}
+#page-signin .input input::placeholder{color:var(--muted);opacity:.75}
+#page-signin .input input:focus{border-color:var(--accent);box-shadow:0 0 0 4px var(--glow)}
+#page-signin .input.has-btn input{padding-right:52px}
+#page-signin .input .show{
+  position:absolute;right:6px;top:5px;height:36px;padding:0 12px;
+  border:0;border-radius:8px;background:transparent;font-size:13px;
+  color:var(--muted);display:grid;place-items:center;width:40px;cursor:pointer;
+}
+#page-signin .input .show:hover{color:var(--fg)}
+#page-signin .input .show .eye-off{display:none}
+#page-signin .input .show[aria-pressed="true"] .eye-on{display:none}
+#page-signin .input .show[aria-pressed="true"] .eye-off{display:block}
+#page-signin .input input.pw-shapes.masked{
+  color:transparent;caret-color:var(--fg);-webkit-text-fill-color:transparent;
+}
+#page-signin .input input.pw-shapes.masked::placeholder{
+  -webkit-text-fill-color:var(--muted);color:var(--muted);
+  letter-spacing:normal;font-family:inherit;
+}
+#page-signin .input input.pw-shapes.masked::selection{
+  background:var(--accent);-webkit-text-fill-color:transparent;
+}
+#page-signin .pw-overlay{
+  position:absolute;top:1px;bottom:1px;left:15px;right:53px;
+  display:none;align-items:center;overflow:hidden;white-space:nowrap;
+  pointer-events:none;color:var(--fg);
+}
+#page-signin .pw-overlay.on{display:flex}
+#page-signin .pw-overlay .pw-track{display:flex;align-items:center;flex:none}
+#page-signin .pw-overlay .pw-cell{
+  flex:none;width:20px;height:20px;display:grid;place-items:center;
+}
+#page-signin .pw-overlay svg{
+  width:14px;height:14px;display:block;fill:currentColor;stroke:currentColor;
+  stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round;
+}
+#page-signin .field.bad input{border-color:var(--danger)}
+#page-signin .err{min-height:0;font-size:12.5px;color:var(--danger)}
+#page-signin .err:empty{display:none}
+#page-signin .meter{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:4px}
+#page-signin .meter i{height:4px;border-radius:2px;background:var(--line);transition:background .2s}
+#page-signin .meter[data-s="1"] i:nth-child(-n+1){background:var(--danger)}
+#page-signin .meter[data-s="2"] i:nth-child(-n+2){background:#C98A12}
+#page-signin .meter[data-s="3"] i:nth-child(-n+3),
+#page-signin .meter[data-s="4"] i:nth-child(-n+4){background:var(--accent)}
+#page-signin .meter-text{font-family:var(--font-mono);font-size:11.5px;color:var(--muted)}
+#page-signin .check{display:flex;align-items:flex-start;gap:10px;font-size:13.5px;color:var(--muted)}
+#page-signin .check input{margin-top:3px;accent-color:var(--accent);width:16px;height:16px;flex-shrink:0}
+#page-signin .check a{color:var(--fg);text-underline-offset:3px}
+#page-signin .auth-submit{
+  height:40px;border:0;border-radius:999px;background:var(--accent);
+  color:var(--accent-fg);font-size:15px;font-weight:500;
+  transition:filter .15s,opacity .15s;
+}
+#page-signin .auth-submit:hover{filter:brightness(1.07)}
+#page-signin .auth-submit:disabled{opacity:.65;cursor:not-allowed}
+#page-signin .or{
+  display:flex;align-items:center;gap:14px;margin:2px 0;
+  font-family:var(--font-mono);font-size:11.5px;letter-spacing:.08em;
+  text-transform:uppercase;color:var(--muted);
+}
+#page-signin .or::before,#page-signin .or::after{
+  content:"";flex:1;height:1px;background:var(--line);
+}
+#page-signin .alt{
+  display:inline-flex;align-items:center;justify-content:center;gap:10px;
+  height:40px;border:1px solid var(--line);border-radius:999px;
+  background:transparent;font-size:14px;font-weight:500;
+}
+#page-signin .alt:hover{border-color:var(--fg)}
+#page-signin .auth-swap{margin:18px 0 0;text-align:center;font-size:14px;color:var(--muted)}
+#page-signin .auth-swap button{
+  border:0;background:none;padding:0;color:var(--fg);font-weight:500;
+  text-decoration:underline;text-underline-offset:3px;
+}
+#page-signin .auth-info{font-size:13.5px;color:var(--accent)}
+#page-signin .auth-info:empty{display:none}
+#page-signin .auth-done{
+  display:grid;gap:14px;margin-top:24px;padding:22px;
+  border:1px solid var(--accent);border-radius:18px;background:var(--bg);
+  box-shadow:0 0 0 4px var(--glow);
+}
+#page-signin .auth-done[hidden]{display:none}
+#page-signin .auth-done h2{
+  margin:0;font-family:var(--font-display);font-weight:500;
+  font-size:22px;letter-spacing:-.02em;
+}
+#page-signin .auth-done p{margin:0;color:var(--muted);font-size:14.5px}
+#page-signin .auth-done .tag{
+  font-family:var(--font-mono);font-size:11px;letter-spacing:.08em;
+  text-transform:uppercase;color:var(--accent);
+}
+#page-signin .auth-done .btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+#page-signin .auth-done button,#page-signin .auth-done a{
+  display:inline-flex;align-items:center;justify-content:center;height:34px;
+  padding:0 16px;border-radius:999px;border:1px solid var(--line);
+  background:var(--surface);text-decoration:none;color:var(--fg);font-size:14px;
+}
+#page-signin .auth-done a.primary{
+  background:var(--accent);color:var(--accent-fg);border-color:var(--accent);
+}
+#page-signin .auth-image-side{
+  position:relative;overflow:hidden;
+  background:linear-gradient(150deg,#0E7C66,#0B1311 78%);
+  color:#fff;min-height:380px;display:flex;flex-direction:column;justify-content:flex-end;
+}
+#page-signin .auth-image-side .photo{
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
+}
+#page-signin .auth-image-side .photo[hidden]{display:none}
+#page-signin .auth-image-side .art{position:absolute;inset:0;width:100%;height:100%}
+#page-signin .auth-image-side::after{
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(to top,rgba(6,14,12,.8),rgba(6,14,12,0) 60%);
+  pointer-events:none;
+}
+#page-signin .auth-cap{position:relative;z-index:1;padding:36px}
+#page-signin .auth-cap .kicker{
+  font-family:var(--font-mono);font-size:11.5px;letter-spacing:.1em;
+  text-transform:uppercase;opacity:.85;margin:0 0 10px;color:#46C7A5;
+}
+#page-signin .auth-cap blockquote{
+  margin:0;max-width:24ch;font-family:var(--font-display);font-weight:400;
+  font-size:clamp(22px,2.2vw,32px);line-height:1.15;letter-spacing:-.03em;
+}
+@media(max-width:900px){
+  #page-signin .auth-container{grid-template-columns:minmax(0,1fr)}
+  #page-signin .auth-image-side{order:-1;min-height:200px;height:200px}
+  #page-signin .auth-form-side{padding:32px 24px 36px}
+  #page-signin .auth-cap{padding:20px 24px}
+  #page-signin .auth-cap blockquote{font-size:20px}
+}
+.nav a[hidden],.actions [hidden],.drawer-nav [hidden],
+.drawer-foot [hidden],.footer a[hidden]{display:none!important}
+.avatar-btn{
+  display:inline-grid;place-items:center;width:36px;height:36px;border-radius:50%;
+  overflow:hidden;background:var(--accent);color:var(--accent-fg);
+  font-weight:600;font-size:15px;text-decoration:none;border:0;flex:none;
+  transition:transform .15s,box-shadow .15s;
+}
+.avatar-btn:hover{transform:scale(1.06)}
+.avatar-btn[aria-current="page"]{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--accent)}
+.avatar-btn img,.ac-avatar img{width:100%;height:100%;object-fit:cover;display:block}
+#page-signin .auth-survey{display:grid;gap:18px;margin-top:24px}
+#page-signin .auth-survey[hidden]{display:none}
+#page-signin .auth-survey h2{
+  margin:0;font-family:var(--font-display);font-weight:500;
+  font-size:24px;letter-spacing:-.02em;
+}
+#page-signin .auth-survey .auth-sub{margin:-8px 0 0}
+#page-signin .auth-survey .tag{
+  font-family:var(--font-mono);font-size:11px;letter-spacing:.08em;
+  text-transform:uppercase;color:var(--accent);
+}
+#page-signin .survey{display:grid;gap:18px}
+#page-signin .survey[hidden]{display:none}
+#page-signin .survey-q{
+  border:0;margin:0;padding:0;min-width:0;display:grid;gap:8px;
+}
+#page-signin .survey-q legend{padding:0;font-size:13.5px;font-weight:500;margin-bottom:8px}
+#page-signin .pills{display:flex;flex-wrap:wrap;gap:8px}
+#page-signin .pill{position:relative}
+#page-signin .pill input{
+  position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer;
+}
+#page-signin .pill span{
+  display:inline-block;padding:7px 13px;border:1px solid var(--line);
+  border-radius:999px;font-size:13.5px;color:var(--muted);
+  transition:color .15s,border-color .15s,background .15s;
+}
+#page-signin .pill:hover span{color:var(--fg);border-color:var(--fg)}
+#page-signin .pill input:checked+span{
+  color:var(--accent);border-color:var(--accent);background:var(--glow);font-weight:500;
+}
+#page-signin .pill input:focus-visible+span{box-shadow:0 0 0 3px var(--glow);border-color:var(--accent)}
+@media(max-width:560px){
+  .toast{width:calc(100% - 32px);justify-content:space-between}
+  #page-signin{padding-block:16px}
+}
+@media(prefers-reduced-motion:reduce){
+  *{transition:none!important;animation:none!important}
+}
+</style>
+</head>
+
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"></svg>
+
+<main id="app">
+<section id="page-signin">
+<div class="wrap">
+<div class="auth-container">
+
+<div class="auth-form-side">
+<div class="auth-card">
+
+<div class="auth-head">
+<img class="brand-logo auth-logo" src="https://cleadsylogo.edgeone.dev/file.png" alt="Cleadsy logo" referrerpolicy="no-referrer">
+<h1 id="authTitle">Welcome back</h1>
+</div>
+
+<p class="auth-sub" id="authSub">Sign in to sync your studio projects and team workspace.</p>
+
+<div class="auth-seg" role="tablist" aria-label="Account">
+<button type="button" role="tab" id="authTabIn" aria-selected="true">Sign in</button>
+<button type="button" role="tab" id="authTabUp" aria-selected="false">Create account</button>
+</div>
+
+<form id="authForm" novalidate autocomplete="on">
+
+<div class="field" id="authNameField" hidden>
+<label for="authName">Full name</label>
+<div class="input"><input id="authName" type="text" autocomplete="name" placeholder="Your name"></div>
+<div class="err" id="authNameErr"></div>
+</div>
+
+<div class="field" id="authEmailField">
+<label for="authEmail">Email</label>
+<div class="input"><input id="authEmail" type="email" autocomplete="email" placeholder="you@example.com"></div>
+<div class="err" id="authEmailErr"></div>
+</div>
+
+<div class="field" id="authPassField">
+<div class="label-row">
+<label for="authPass">Password</label>
+<a href="#signin" id="authForgot">Forgot password?</a>
+</div>
+<div class="input has-btn">
+<input id="authPass" type="text" class="pw-shapes" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="At least 8 characters">
+<div class="pw-overlay" id="authPassShapes" aria-hidden="true"></div>
+<button class="show" id="authShowBtn" type="button" aria-label="Show password" aria-pressed="false">
+<svg class="eye-on" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg>
+<svg class="eye-off" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg>
+</button>
+</div>
+<div id="authMeterWrap" hidden>
+<div class="meter" id="authMeter" data-s="0"><i></i><i></i><i></i><i></i></div>
+<span class="meter-text" id="authMeterText">Use 8 or more characters</span>
+</div>
+<div class="err" id="authPassErr"></div>
+</div>
+
+<label class="check" id="authTermsRow" hidden>
+<input id="authTerms" type="checkbox">
+<span>I agree to the <a href="#" onclick="return false">Terms</a> and <a href="#" onclick="return false">Privacy Policy</a>.</span>
+</label>
+<div class="err" id="authTermsErr"></div>
+
+<div class="auth-info" id="authInfo" role="status"></div>
+<button class="auth-submit" id="authSubmit" type="submit">Sign in</button>
+<div class="or">or</div>
+<button class="alt" id="authAltBtn" type="button">
+<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"></svg>
+<span id="authAltLabel">Continue with Google</span>
+</button>
+</form>
+
+<div class="auth-done" id="authDone" hidden role="status">
+<span class="tag" id="authDoneTag">Authenticated</span>
+<h2 id="authDoneTitle">Welcome back</h2>
+<p id="authDoneText"></p>
+<div class="btn-row">
+<a class="primary" href="vela-studio (1).html">Chat with Cleadsy</a>
+<button type="button" id="authBackBtn">Sign out</button>
+</div>
+</div>
+
+<div class="auth-survey" id="authSurveyStep" hidden>
+<span class="tag">Account created</span>
+<h2>Tell us a bit about you</h2>
+<p class="auth-sub">Two quick questions so we can tailor Cleadsy for you.</p>
+
+<div class="survey" id="authSurvey">
+<fieldset class="survey-q" role="radiogroup" aria-label="Where did you hear about Cleadsy?">
+<legend>Where did you hear about Cleadsy?</legend>
+<div class="pills">
+<label class="pill"><input type="radio" name="heard" value="Search engine"><span>Search engine</span></label>
+<label class="pill"><input type="radio" name="heard" value="AI"><span>AI</span></label>
+<label class="pill"><input type="radio" name="heard" value="Social media"><span>Social media</span></label>
+<label class="pill"><input type="radio" name="heard" value="Poster / advertisement"><span>Poster / advertisement</span></label>
+<label class="pill"><input type="radio" name="heard" value="YouTube"><span>YouTube</span></label>
+<label class="pill"><input type="radio" name="heard" value="Website"><span>Website</span></label>
+<label class="pill"><input type="radio" name="heard" value="Friend / relative"><span>Friend / relative</span></label>
+<label class="pill"><input type="radio" name="heard" value="Other"><span>Other</span></label>
+</div>
+<div class="err" id="authHeardErr"></div>
+</fieldset>
+
+<fieldset class="survey-q" role="radiogroup" aria-label="Who are you?">
+<legend>Who are you?</legend>
+<div class="pills">
+<label class="pill"><input type="radio" name="who" value="Student"><span>Student</span></label>
+<label class="pill"><input type="radio" name="who" value="Coder"><span>Coder</span></label>
+<label class="pill"><input type="radio" name="who" value="Software engineer"><span>Software engineer</span></label>
+<label class="pill"><input type="radio" name="who" value="Marketer"><span>Marketer</span></label>
+<label class="pill"><input type="radio" name="who" value="AI engineer"><span>AI engineer</span></label>
+<label class="pill"><input type="radio" name="who" value="Founder"><span>Founder</span></label>
+<label class="pill"><input type="radio" name="who" value="Content creator"><span>Content creator</span></label>
+<label class="pill"><input type="radio" name="who" value="Other"><span>Other</span></label>
+</div>
+<div class="err" id="authWhoErr"></div>
+</fieldset>
+</div>
+
+<button class="auth-submit" id="authSurveyBtn" type="button">Continue</button>
+</div>
+
+<p class="auth-swap" id="authSwap">
+New to Cleadsy? <button type="button" id="authSwapBtn">Create an account</button>
+</p>
+
+</div>
+</div>
+
+<aside class="auth-image-side" aria-label="Featured graphic">
+<img class="photo" id="authPhoto" alt="Abstract pixel art in a futuristic style" referrerpolicy="no-referrer" hidden>
+<svg class="art" id="authArt" viewBox="0 0 800 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+<div class="auth-cap">
+<p class="kicker">Authentication</p>
+<blockquote>One account for your prompts, studio workspace, and projects.</blockquote>
+</div>
+</aside>
+
+</div>
+</div>
+</section>
+</main>
+
+<div class="toast" id="toast" role="status" hidden>
+<span id="toastMsg"></span>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+var $=function(id){return document.getElementById(id)};
+var root=document.documentElement;
+
+/* Theme */
+try{
+  var tv=localStorage.getItem('cleadsy-theme')||localStorage.getItem('vela-theme');
+  if(tv==='light'||tv==='dark')root.setAttribute('data-theme',tv);
+}catch(e){}
+
+/* Toast */
+var toastTimer;
+function showToast(msg,options){
+  var el=$('toast'),txt=$('toastMsg');
+  txt.textContent=msg;
+  el.hidden=false;
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){el.hidden=true},(options&&options.duration)||5000);
+}
+function enterGate(){}
+function releaseGate(){}
+
+(function initAuth(){
+
+var AUTH_IMAGE_URL='https://img.magnific.com/premium-photo/abstract-pixel-art-futuristic-beepleinspired-painting-with-y2k-databending-twist_899449-171569.jpg';
+var photo=$('authPhoto');
+
+if(photo&&AUTH_IMAGE_URL){
+  photo.onload=function(){
+    photo.hidden=false;
+    if($('authArt'))$('authArt').hidden=true;
+  };
+  photo.onerror=function(){
+    photo.hidden=true;
+    if($('authArt'))$('authArt').hidden=false;
+  };
+  photo.src=AUTH_IMAGE_URL;
+}
+
+var authMode='in';
+
+function setErr(fieldId,errId,msg){
+  var f=$(fieldId),e=$(errId);
+  if(f)f.classList.toggle('bad',!!msg);
+  if(e)e.textContent=msg||'';
+}
+
+var authCopy={
+  in:{
+    title:'Welcome back',
+    sub:'Sign in to sync your studio projects and team workspace.',
+    btn:'Sign in',
+    alt:'Continue with Google',
+    swap:'New to Cleadsy? ',
+    swapBtn:'Create an account',
+    auto:'current-password'
+  },
+  up:{
+    title:'Create your account',
+    sub:'Start on the Free plan with access to Studio.',
+    btn:'Create account',
+    alt:'Sign up with Google',
+    swap:'Already have an account? ',
+    swapBtn:'Sign in',
+    auto:'new-password'
+  }
+};
+
+function clearAuthErrors(){
+  setErr('authNameField','authNameErr');
+  setErr('authEmailField','authEmailErr');
+  setErr('authPassField','authPassErr');
+  if($('authTermsErr'))$('authTermsErr').textContent='';
+  if($('authHeardErr'))$('authHeardErr').textContent='';
+  if($('authWhoErr'))$('authWhoErr').textContent='';
+}
+
+function setAuthMode(m){
+  authMode=m;
+  var c=authCopy[m];
+
+  if($('authTitle'))$('authTitle').textContent=c.title;
+  if($('authSub'))$('authSub').textContent=c.sub;
+  if($('authSubmit'))$('authSubmit').textContent=c.btn;
+  if($('authAltLabel'))$('authAltLabel').textContent=c.alt;
+  if($('authSwap')&&$('authSwap').firstChild)$('authSwap').firstChild.textContent=c.swap;
+  if($('authSwapBtn'))$('authSwapBtn').textContent=c.swapBtn;
+
+  if($('authTabIn'))$('authTabIn').setAttribute('aria-selected',String(m==='in'));
+  if($('authTabUp'))$('authTabUp').setAttribute('aria-selected',String(m==='up'));
+
+  if($('authNameField'))$('authNameField').hidden=m==='in';
+  if($('authTermsRow'))$('authTermsRow').hidden=m==='in';
+  if($('authMeterWrap'))$('authMeterWrap').hidden=m==='in';
+  if($('authForgot'))$('authForgot').hidden=m==='up';
+  if($('authPass'))$('authPass').autocomplete=c.auto;
+
+  clearAuthErrors();
+
+  if($('authDone'))$('authDone').hidden=true;
+  if($('authForm'))$('authForm').hidden=false;
+  if($('authSwap'))$('authSwap').hidden=false;
+}
+
+if($('authTabIn'))$('authTabIn').addEventListener('click',function(){setAuthMode('in')});
+if($('authTabUp'))$('authTabUp').addEventListener('click',function(){setAuthMode('up')});
+if($('authSwapBtn'))$('authSwapBtn').addEventListener('click',function(){setAuthMode(authMode==='in'?'up':'in')});
+
+/* Password visibility and password shapes */
+(function(){
+  var input=$('authPass'),overlay=$('authPassShapes'),btn=$('authShowBtn');
+  if(!input||!overlay||!btn)return;
+
+  var CELL=20;
+  var SHAPES=[
+    '<rect x="5" y="5" width="14" height="14"/>',
+    '<circle cx="12" cy="12" r="7.6"/>',
+    '<polygon points="12,3.6 14.4,9.4 20.6,9.9 15.9,14 17.3,20 12,16.8 6.7,20 8.1,14 3.4,9.9 9.6,9.4"/>',
+    '<polygon points="12,4.6 20,19 4,19"/>',
+    '<polygon points="12,4 19.6,9.5 16.7,18.6 7.3,18.6 4.4,9.5"/>',
+    '<path d="M12 3.6C12.8 8.4 15.6 11.2 20.4 12 15.6 12.8 12.8 15.6 12 20.4 11.2 15.6 8.4 12.8 3.6 12 8.4 11.2 11.2 8.4 12 3.6z"/>'
+  ];
+
+  var masked=true,track=document.createElement('div');
+  track.className='pw-track';
+  overlay.appendChild(track);
+
+  function fixAdvance(){
+    var cs=getComputedStyle(input),probe=document.createElement('span');
+    probe.style.cssText='position:absolute;visibility:hidden;white-space:pre;font:'+cs.font+';letter-spacing:0';
+    probe.textContent='0000000000';
+    document.body.appendChild(probe);
+    var w=probe.getBoundingClientRect().width/10;
+    document.body.removeChild(probe);
+    input.style.letterSpacing=(CELL-w)+'px';
+  }
+
+  input.style.fontFamily='ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+  input.style.fontSize='15px';
+
+  function render(){
+    var n=input.value.length,html='';
+    for(var k=0;k<n;k++){
+      html+='<span class="pw-cell"><svg viewBox="0 0 24 24">'+SHAPES[k%SHAPES.length]+'</svg></span>';
+    }
+    track.innerHTML=html;
+    track.style.transform='translateX('+(-input.scrollLeft)+'px)';
+  }
+
+  function sync(){track.style.transform='translateX('+(-input.scrollLeft)+'px)'}
+
+  function apply(){
+    input.classList.toggle('masked',masked);
+    overlay.classList.toggle('on',masked);
+    input.style.letterSpacing='';
+    if(masked){fixAdvance()}
+    else{input.style.fontFamily='';input.style.fontSize=''}
+    render();
+    btn.setAttribute('aria-pressed',masked?'false':'true');
+    btn.setAttribute('aria-label',masked?'Show password':'Hide password');
+  }
+
+  function setMasked(m){
+    masked=m;
+    if(m){
+      input.style.fontFamily='ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+      input.style.fontSize='15px';
+    }
+    apply();
+  }
+
+  btn.addEventListener('click',function(){setMasked(!masked);input.focus()});
+  input.addEventListener('input',render);
+
+  ['scroll','keyup','click','select','focus','keydown'].forEach(function(ev){
+    input.addEventListener(ev,function(){requestAnimationFrame(sync)});
+  });
+
+  function blockClip(e){
+    if(!masked)return;
+    e.preventDefault();
+    if(e.clipboardData)e.clipboardData.setData('text/plain','');
+  }
+
+  input.addEventListener('copy',blockClip);
+  input.addEventListener('cut',blockClip);
+  input.addEventListener('dragstart',function(e){if(masked)e.preventDefault()});
+  input.addEventListener('pw-refresh',render);
+
+  window.addEventListener('resize',function(){
+    if(masked){fixAdvance();render()}
+  });
+
+  window.__pwRefresh=render;
+  apply();
+
+  if(document.fonts&&document.fonts.ready){
+    document.fonts.ready.then(function(){
+      if(masked){fixAdvance();render()}
+    });
+  }
+})();
+
+function calcStrength(p){
+  var s=0;
+  if(p.length>=8)s++;
+  if(/[a-z]/.test(p)&&/[A-Z]/.test(p))s++;
+  if(/\d/.test(p))s++;
+  if(/[^A-Za-z0-9]/.test(p)||p.length>=14)s++;
+  return p?Math.max(s,1):0;
+}
+
+var strLabels=['Use 8 or more characters','Weak','Fair','Good','Strong'];
+
+if($('authPass')){
+  $('authPass').addEventListener('input',function(){
+    if(authMode!=='up')return;
+    var s=calcStrength(this.value);
+    if($('authMeter'))$('authMeter').setAttribute('data-s',s);
+    if($('authMeterText'))$('authMeterText').textContent=strLabels[s];
+  });
+}
+
+['authName','authEmail','authPass'].forEach(function(id){
+  var elInput=$(id);
+  if(elInput)elInput.addEventListener('input',function(){clearAuthErrors()});
+});
+
+/* Firebase Authentication */
+var FB_ERR={
+  'auth/invalid-credential':'Wrong email or password.',
+  'auth/wrong-password':'Wrong email or password.',
+  'auth/user-not-found':'No account found for that email.',
+  'auth/email-already-in-use':'An account with this email already exists. Try signing in.',
+  'auth/weak-password':'Use a password with at least 6 characters.',
+  'auth/invalid-email':'That email address does not look right.',
+  'auth/too-many-requests':'Too many attempts. Wait a moment and try again.',
+  'auth/network-request-failed':'Could not reach the sign-in service. Check your connection.',
+  'auth/operation-not-allowed':'This sign-in method is not turned on in Firebase yet.',
+  'auth/unauthorized-domain':'This website address is not allowed in Firebase. Add it under Authentication, Settings, Authorized domains.',
+  'auth/operation-not-supported-in-this-environment':'This sign-in method needs the page to be opened from your website address, not from a file.',
+  'auth/user-disabled':'This account has been disabled.',
+  'auth/requires-recent-login':'For security, sign out, sign in again, then delete your account.'
+};
+
+function authMsg(e){
+  if(e&&e.code&&FB_ERR[e.code])return FB_ERR[e.code];
+  return(e&&e.message)?String(e.message).replace(/^Firebase:\s*/,'').slice(0,200):'Something went wrong. Try again.';
+}
+
+function cloud(){return window.CleadsyAuth||null}
+var NO_SERVICE='The sign-in service did not load. Check your internet connection and reload the page.';
+var pendingName='',pendingKind='in';
+
+function authBusy(b){
+  ['authSubmit','authAltBtn','authSwapBtn','authTabIn','authTabUp'].forEach(function(id){
+    if($(id))$(id).disabled=b;
+  });
+}
+
+function showForm(){
+  if($('authSurveyStep'))$('authSurveyStep').hidden=true;
+  if($('authDone'))$('authDone').hidden=true;
+  if($('authForm'))$('authForm').hidden=false;
+  if($('authSwap'))$('authSwap').hidden=false;
+}
+
+function showSurveyStep(){
+  $('authForm').hidden=true;
+  if($('authSwap'))$('authSwap').hidden=true;
+  $('authDone').hidden=true;
+  $('authSurveyStep').hidden=false;
+  var t=document.querySelector('#page-signin .auth-seg');
+  if(t)t.hidden=true;
+  $('authTitle').textContent='Your account is ready';
+  $('authSub').textContent='One last step before you start.';
+}
+
+function showDone(user){
+  if($('authSurveyStep'))$('authSurveyStep').hidden=true;
+  var name=user.displayName||pendingName||(user.email?user.email.split('@')[0]:'')||'there';
+  $('authForm').hidden=true;
+  if($('authSwap'))$('authSwap').hidden=true;
+  $('authDone').hidden=false;
+  $('authDoneTitle').textContent=pendingKind==='up'?'Account created!':'Signed in successfully!';
+  var who=user.email||name;
+  $('authDoneText').textContent='Signed in as '+who+'.'+(pendingKind==='up'&&user.email?' We sent a verification email. Check your inbox and spam folder.':'');
+}
+
+function withCloud(fn){
+  var c=cloud();
+  if(!c){
+    setErr('authPassField','authPassErr',NO_SERVICE);
+    return;
+  }
+  clearAuthErrors();
+  if($('authInfo'))$('authInfo').textContent='';
+  authBusy(true);
+
+  return Promise.resolve().then(function(){return fn(c)})
+    .catch(function(e){
+      if(e&&e.code==='auth/popup-closed-by-user')return;
+      setErr('authPassField','authPassErr',authMsg(e));
+    })
+    .then(function(){authBusy(false)});
+}
+
+/* Email and password form */
+var authForm=$('authForm');
+
+if(authForm){
+  authForm.addEventListener('submit',function(e){
+    e.preventDefault();
+    clearAuthErrors();
+
+    var ok=true;
+    var name=$('authName')?$('authName').value.trim():'';
+    var email=$('authEmail')?$('authEmail').value.trim():'';
+    var pass=$('authPass')?$('authPass').value:'';
+
+    if(authMode==='up'&&name.length<2){
+      setErr('authNameField','authNameErr','Enter your name.');
+      ok=false;
+    }
+
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)){
+      setErr('authEmailField','authEmailErr','Enter a valid email address.');
+      ok=false;
+    }
+
+    if(authMode==='in'&&!pass){
+      setErr('authPassField','authPassErr','Enter your password.');
+      ok=false;
+    }
+
+    if(authMode==='up'&&calcStrength(pass)<2){
+      setErr('authPassField','authPassErr','Use at least 8 characters with letters & numbers.');
+      ok=false;
+    }
+
+    if(authMode==='up'&&$('authTerms')&&!$('authTerms').checked){
+      if($('authTermsErr'))$('authTermsErr').textContent='Accept the terms to continue.';
+      ok=false;
+    }
+
+    if(!ok){
+      var first=document.querySelector('#page-signin .field.bad input');
+      if(first)first.focus();
+      return;
+    }
+
+    var mode=authMode;
+    pendingKind=mode;
+    pendingName=name;
+
+    var btn=$('authSubmit'),original=btn.textContent;
+    btn.textContent=mode==='in'?'Signing in...':'Creating account...';
+
+    Promise.resolve(withCloud(function(c){
+      return mode==='up'?c.signUp(name,email,pass):c.signIn(email,pass);
+    })).then(function(){
+      btn.textContent=original;
+      var u=cloud()&&cloud().user;
+      if(u)showToast('Welcome, '+(u.displayName||name||email.split('@')[0])+'!',{duration:4000});
+    });
+  });
+}
+
+/* Google sign-in */
+if($('authAltBtn')){
+  $('authAltBtn').addEventListener('click',function(){
+    pendingKind=authMode==='up'?'up':'in';
+    withCloud(function(c){return c.google()});
+  });
+}
+
+/* Password reset */
+if($('authForgot')){
+  $('authForgot').addEventListener('click',function(e){
+    e.preventDefault();
+    var email=$('authEmail')?$('authEmail').value.trim():'';
+
+    if(!email){
+      setErr('authEmailField','authEmailErr','Type your email first, then tap Forgot password.');
+      $('authEmail').focus();
+      return;
+    }
+
+    withCloud(function(c){
+      return c.reset(email).then(function(){
+        $('authInfo').textContent='Password reset email sent. Check your inbox and spam folder.';
+      });
+    });
+  });
+}
+
+/* Sign out */
+if($('authBackBtn')){
+  $('authBackBtn').addEventListener('click',function(){
+    var c=cloud();
+    if(c)c.signOut().catch(function(){});
+    showForm();
+  });
+}
+
+/* Sign-up questions */
+function pickedSurvey(){
+  var h=document.querySelector('input[name="heard"]:checked');
+  var w=document.querySelector('input[name="who"]:checked');
+  return{heard:h?h.value:'',who:w?w.value:''};
+}
+
+function surveyValid(){
+  var v=pickedSurvey();
+  if($('authHeardErr'))$('authHeardErr').textContent=v.heard?'':'Choose one option.';
+  if($('authWhoErr'))$('authWhoErr').textContent=v.who?'':'Choose one option.';
+  return!!(v.heard&&v.who);
+}
+
+Array.prototype.forEach.call(document.querySelectorAll('#authSurvey input'),function(r){
+  r.addEventListener('change',function(){
+    var e=$(r.name==='heard'?'authHeardErr':'authWhoErr');
+    if(e)e.textContent='';
+  });
+});
+
+function resetSurvey(){
+  Array.prototype.forEach.call(document.querySelectorAll('#authSurvey input'),function(r){
+    r.checked=false;
+  });
+}
+
+if($('authSurveyBtn')){
+  $('authSurveyBtn').addEventListener('click',function(){
+    var u=window.__authUser;
+    if(!u||!surveyValid())return;
+
+    var v=pickedSurvey(),pr=loadProfile(u);
+    pr.heard=v.heard;
+    pr.who=v.who;
+    pr.needSurvey=false;
+
+    lsSet(profileKey(u),JSON.stringify(pr));
+
+    var seg=document.querySelector('#page-signin .auth-seg');
+    if(seg)seg.hidden=false;
+
+    $('authTitle').textContent=authCopy[authMode].title;
+    $('authSub').textContent=authCopy[authMode].sub;
+
+    showDone(u);
+    releaseGate();
+    showToast('Thanks, you are all set!',{duration:3500});
+  });
+}
+
+/* Local profile helpers */
+function lsGet(k){
+  try{return localStorage.getItem(k)}catch(e){return null}
+}
+function lsSet(k,v){
+  try{localStorage.setItem(k,v)}catch(e){}
+}
+function lsDel(k){
+  try{localStorage.removeItem(k)}catch(e){}
+}
+function profileKey(u){return'cleadsy-profile-'+u.uid}
+function loadProfile(u){
+  try{return JSON.parse(lsGet(profileKey(u))||'{}')||{}}
+  catch(e){return{}}
+}
+
+/* Firebase authentication state */
+window.addEventListener('cleadsy-auth',function(ev){
+  var user=ev.detail;
+  window.__authUser=user;
+  window.__authResolved=true;
+
+  if(user){
+    var pr=loadProfile(user);
+    var md=user.metadata||{};
+    var isNew=pendingKind==='up'||(md.creationTime&&md.creationTime===md.lastSignInTime);
+
+    if(isNew&&pr.needSurvey===undefined&&!pr.heard){
+      pr.needSurvey=true;
+      lsSet(profileKey(user),JSON.stringify(pr));
+    }
+
+    if(pr.needSurvey)showSurveyStep();
+    else{
+      showDone(user);
+      releaseGate();
+    }
+  }else{
+    pendingName='';
+    pendingKind='in';
+    resetSurvey();
+
+    var seg=document.querySelector('#page-signin .auth-seg');
+    if(seg)seg.hidden=false;
+
+    if($('authPass')){
+      $('authPass').value='';
+      if(window.__pwRefresh)window.__pwRefresh();
+    }
+
+    showForm();
+    setAuthMode(authMode);
+    authBusy(false);
+    enterGate();
+  }
+});
+
+setAuthMode(new URLSearchParams(location.search).get('mode')==='up'?'up':'in');
+
+})();
+})();
+</script>
+
+<script type="module">
+import{initializeApp}from'https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js';
+
+import{
+  getAuth,
+  onAuthStateChanged,
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  getAdditionalUserInfo,
+  GoogleAuthProvider,
+  sendPasswordResetEmail,
+  sendEmailVerification,
+  updateProfile,
+  signOut,
+  deleteUser
+}from'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
+
+const app=initializeApp({
+  apiKey:"AIzaSyCksUAt5RsNb-haictwqcrqaJyL7CrnYMk",
+  authDomain:"cleadsy.firebaseapp.com",
+  projectId:"cleadsy",
+  storageBucket:"cleadsy.firebasestorage.app",
+  messagingSenderId:"218966119075"
+});
+
+const auth=getAuth(app);
+
+const cloud={
+  user:null,
+
+  signUp:async(name,email,pw)=>{
+    const c=await createUserWithEmailAndPassword(auth,email,pw);
+
+    try{
+      await updateProfile(c.user,{displayName:name});
+    }catch(e){}
+
+    window.dispatchEvent(new CustomEvent('cleadsy-auth',{detail:auth.currentUser}));
+
+    try{
+      await sendEmailVerification(c.user);
+    }catch(e){}
+
+    return c.user;
+  },
+
+  signIn:(email,pw)=>signInWithEmailAndPassword(auth,email,pw),
+
+  google:async()=>{
+    const result=await signInWithPopup(auth,new GoogleAuthProvider());
+    const info=getAdditionalUserInfo(result);
+
+    if(info&&info.isNewUser&&result.user){
+      const key='cleadsy-profile-'+result.user.uid;
+      let profile={};
+
+      try{
+        profile=JSON.parse(localStorage.getItem(key)||'{}')||{};
+      }catch(e){}
+
+      profile.needSurvey=true;
+      localStorage.setItem(key,JSON.stringify(profile));
+
+      window.dispatchEvent(new CustomEvent('cleadsy-auth',{detail:result.user}));
+    }
+
+    return result;
+  },
+
+  reset:(email)=>sendPasswordResetEmail(auth,email),
+  signOut:()=>signOut(auth),
+  updateName:(name)=>updateProfile(auth.currentUser,{displayName:name}),
+  deleteAccount:()=>deleteUser(auth.currentUser)
+};
+
+window.CleadsyAuth=cloud;
+
+onAuthStateChanged(auth,(user)=>{
+  cloud.user=user||null;
+  window.dispatchEvent(new CustomEvent('cleadsy-auth',{detail:user||null}));
+  if(user){
+    try{
+      const raw=new URLSearchParams(location.search).get('continue');
+      if(raw){
+        const target=new URL(raw);
+        const allowed=new Set(['www.cleadsy.com','cleadsy.com','chat.cleadsy.com','studio.cleadsy.com']);
+        let profile={};
+        try{profile=JSON.parse(localStorage.getItem('cleadsy-profile-'+user.uid)||'{}')||{};}catch(e){}
+        if(target.protocol==='https:'&&!target.username&&!target.password&&!target.port&&allowed.has(target.hostname)&&!profile.needSurvey&&target.origin!==location.origin){location.replace(target.href);}
+      }
+    }catch(e){console.warn('Ignored invalid Cleadsy continue URL.',e);}
+  }
+});
+</script>
+
+</body>
+</html>
