@@ -281,6 +281,7 @@ dialog::backdrop { background: rgba(8, 14, 12, 0.5); }
   .loader:before { content: "WAIT..."; }
 }
 </style>
+<script>document.documentElement.style.visibility='hidden';</script>
 </head>
 <body>
 <div class="app">
@@ -401,7 +402,7 @@ dialog::backdrop { background: rgba(8, 14, 12, 0.5); }
      this file (or use the Settings panel) before putting the page online.
   ------------------------------------------------------------------ */
   var CONFIG = {
-    API_KEY: 'AQ.Ab8RN6KEwdsjbsiyV5JVcxr7HAoHidbznb9r5VeAso8nq6RemQ',
+    API_KEY: '',
     MODEL: 'antigravity-preview-09-2026',
     FALLBACK_TEXT_MODEL: 'gemini-3.8-flash',
     BASE: 'https://generativelanguage.googleapis.com/v1beta/',
@@ -507,7 +508,38 @@ dialog::backdrop { background: rgba(8, 14, 12, 0.5); }
       '    </div>',
       '  </main>',
       '  <script src="script.js"><\/script>',
-      '</body>',
+      '<script type="module">
+import{initializeApp}from'https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js';
+import{getAuth,onAuthStateChanged,signInWithCustomToken,signOut}from'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
+const app=initializeApp({apiKey:'AIzaSyCksUAt5RsNb-haictwqcrqaJyL7CrnYMk',authDomain:'cleadsy.firebaseapp.com',projectId:'cleadsy',storageBucket:'cleadsy.firebasestorage.app',messagingSenderId:'218966119075'},'cleadsy-studio-auth');
+const auth=getAuth(app),API='https://cleadsybackend.onrender.com';
+function waitUser(){return new Promise(resolve=>{const stop=onAuthStateChanged(auth,u=>{stop();resolve(u);});});}
+async function redeem(){
+ const url=new URL(location.href),code=url.searchParams.get('cleadsy_handoff');if(!code)return;
+ url.searchParams.delete('cleadsy_handoff');history.replaceState({},'',url.href);
+ const r=await fetch(API+'/api/auth/handoff/redeem',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code})});
+ const d=await r.json().catch(()=>({}));if(!r.ok||!d.customToken)throw new Error(d.detail||'Secure sign-in link expired.');
+ await signInWithCustomToken(auth,d.customToken);
+}
+function goAccount(){location.replace('https://account.cleadsy.com/?continue='+encodeURIComponent(location.href));}
+try{
+ await redeem();const user=await waitUser();if(!user){goAccount();}
+ else{
+  const token=await user.getIdToken(true),check=await fetch(API+'/api/studio/capabilities',{headers:{Authorization:'Bearer '+token}});
+  if(check.status===401){await signOut(auth);goAccount();}
+  else{
+   window.CleadsyStudioAuth={get user(){return auth.currentUser;},getIdToken:force=>auth.currentUser?auth.currentUser.getIdToken(!!force):Promise.reject(new Error('Not signed in')),signOut:()=>signOut(auth)};
+   const top=document.querySelector('.top');
+   if(top&&!document.getElementById('cleadsyStudioSignOut')){
+    const b=document.createElement('button');b.id='cleadsyStudioSignOut';b.type='button';b.className='btn';b.textContent='Sign out';
+    b.addEventListener('click',async()=>{try{const t=await auth.currentUser.getIdToken(true);await fetch(API+'/api/auth/revoke',{method:'POST',headers:{Authorization:'Bearer '+t}});}catch(e){}await signOut(auth);goAccount();});top.appendChild(b);
+   }
+   document.documentElement.style.visibility='visible';
+  }
+ }
+}catch(e){console.error('Studio authentication failed:',e);goAccount();}
+</script>
+</body>',
       '</html>'
     ].join('\n'),
     'style.css': [
@@ -839,25 +871,22 @@ dialog::backdrop { background: rgba(8, 14, 12, 0.5); }
   }
   function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
   function viaInteractions(model, prompt, signal) {
-    var headers = { 'Content-Type': 'application/json', 'x-goog-api-key': settings.key };
-    return fetch(CONFIG.BASE + 'interactions', {
-      method: 'POST', signal: signal, headers: headers,
-      body: JSON.stringify({ agent: model, input: prompt, environment: 'remote' })
-    }).then(function (res) {
-      if (!res.ok) return res.json().catch(function () { return {}; }).then(function (j) { throw errFrom(res, j); });
-      return res.json();
-    }).then(function poll(d) {
-      if (d && d.id && /in_progress|running|queued|pending/i.test(String(d.status || ''))) {
-        return sleep(2500).then(function () {
-          return fetch(CONFIG.BASE + 'interactions/' + encodeURIComponent(d.id), { headers: headers, signal: signal })
-            .then(function (r) { if (!r.ok) return r.json().catch(function () { return {}; }).then(function (j) { throw errFrom(r, j); }); return r.json(); })
-            .then(poll);
+    return window.CleadsyStudioAuth.getIdToken(true).then(function(token) {
+      var headers = { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token };
+      return fetch('https://cleadsybackend.onrender.com/api/studio/agent', { method:'POST', signal:signal, headers:headers, body:JSON.stringify({input:prompt}) })
+        .then(function(res){if(!res.ok)return res.json().catch(function(){return {};}).then(function(j){throw errFrom(res,j);});return res.json();})
+        .then(function poll(d){
+          if(d&&d.id&&/in_progress|running|queued|pending/i.test(String(d.status||''))){
+            return sleep(2500).then(function(){
+              return window.CleadsyStudioAuth.getIdToken(true).then(function(nextToken){
+                return fetch('https://cleadsybackend.onrender.com/api/studio/agent/'+encodeURIComponent(d.id),{headers:{'Authorization':'Bearer '+nextToken},signal:signal});
+              }).then(function(r){if(!r.ok)return r.json().catch(function(){return {};}).then(function(j){throw errFrom(r,j);});return r.json();}).then(poll);
+            });
+          }
+          if(d&&/fail|error|cancel/i.test(String(d.status||'')))throw new Error('The agent run ended with status "'+d.status+'".');
+          var text=extractText(d);if(!text)throw new Error('The agent returned no text. Raw reply: '+JSON.stringify(d).slice(0,300));
+          return {text:text,model:model};
         });
-      }
-      if (d && /fail|error|cancel/i.test(String(d.status || ''))) throw new Error('The agent run ended with status "' + d.status + '".');
-      var text = extractText(d);
-      if (!text) throw new Error('The agent returned no text. Raw reply: ' + JSON.stringify(d).slice(0, 300));
-      return { text: text, model: model };
     });
   }
   function viaGenerate(model, prompt, signal) {
@@ -909,7 +938,7 @@ dialog::backdrop { background: rgba(8, 14, 12, 0.5); }
     if (state.busy) { if (controller) controller.abort(); return; }
     var text = prompt.value.trim();
     if (!text) return;
-    if (!settings.key) { openSettings(); return; }
+    if (!settings.key && !window.CleadsyStudioAuth) { openSettings(); return; }
 
     state.messages.push({ role: 'user', text: text });
     var pending = { role: 'ai', pending: true, text: '' };
