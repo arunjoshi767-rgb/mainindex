@@ -1042,30 +1042,35 @@ const cloud={
   },
 
   reset:(email)=>sendPasswordResetEmail(auth,email),
-  signOut:()=>signOut(auth),
+  signOut:async()=>{
+ const user=auth.currentUser;
+ if(user){try{const token=await user.getIdToken(true);await fetch('https://cleadsybackend.onrender.com/api/auth/revoke',{method:'POST',headers:{Authorization:'Bearer '+token}});}catch(e){console.warn('Cleadsy session revocation failed:',e);}}
+ return signOut(auth);
+},
   updateName:(name)=>updateProfile(auth.currentUser,{displayName:name}),
   deleteAccount:()=>deleteUser(auth.currentUser)
 };
 
 window.CleadsyAuth=cloud;
 
-onAuthStateChanged(auth,(user)=>{
-  cloud.user=user||null;
-  window.dispatchEvent(new CustomEvent('cleadsy-auth',{detail:user||null}));
-  if(user){
-    try{
-      const raw=new URLSearchParams(location.search).get('continue');
-      if(raw){
-        const target=new URL(raw);
-        const allowed=new Set(['www.cleadsy.com','cleadsy.com','chat.cleadsy.com','studio.cleadsy.com']);
-        let profile={};
-        try{profile=JSON.parse(localStorage.getItem('cleadsy-profile-'+user.uid)||'{}')||{};}catch(e){}
-        if(target.protocol==='https:'&&!target.username&&!target.password&&!target.port&&allowed.has(target.hostname)&&!profile.needSurvey&&target.origin!==location.origin){location.replace(target.href);}
-      }
-    }catch(e){console.warn('Ignored invalid Cleadsy continue URL.',e);}
-  }
-});
-</script>
+const CLEADSY_API='https://cleadsybackend.onrender.com';
+async function continueWithHandoff(user){
+ const raw=new URLSearchParams(location.search).get('continue');if(!raw)return;
+ let target;try{target=new URL(raw);}catch(e){console.warn('Invalid continue URL',e);return;}
+ const allowed=new Set(['www.cleadsy.com','cleadsy.com','chat.cleadsy.com','studio.cleadsy.com']);
+ if(target.protocol!=='https:'||target.username||target.password||target.port||!allowed.has(target.hostname)||target.origin===location.origin)return;
+ let profile={};try{profile=JSON.parse(localStorage.getItem('cleadsy-profile-'+user.uid)||'{}')||{};}catch(e){}
+ if(profile.needSurvey)return;
+ const token=await user.getIdToken(true);
+ const response=await fetch(CLEADSY_API+'/api/auth/handoff',{method:'POST',headers:{Authorization:'Bearer '+token}});
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok||!data.code)throw new Error(data.detail||'Could not create secure sign-in handoff.');
+ target.searchParams.set('cleadsy_handoff',data.code);location.replace(target.href);
+}
+onAuthStateChanged(auth,async(user)=>{
+ cloud.user=user||null;window.dispatchEvent(new CustomEvent('cleadsy-auth',{detail:user||null}));
+ if(user){try{await continueWithHandoff(user);}catch(e){console.error('Cleadsy app handoff failed:',e);if($('authInfo'))$('authInfo').textContent='Signed in, but the app could not be opened securely. Please try again.';}}
+});</script>
 
 </body>
 </html>
