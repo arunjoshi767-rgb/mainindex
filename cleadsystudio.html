@@ -909,7 +909,7 @@ try{
     if (/^antigravity/i.test(model)) {
       return viaInteractions(model, prompt, signal).catch(function (err) {
         if (err && err.name === 'AbortError') throw err;
-        if (err && (err.status === 400 || err.status === 404)) {
+        if (settings.key && err && (err.status === 400 || err.status === 404)) {
           return viaGenerate(CONFIG.FALLBACK_TEXT_MODEL, prompt, signal).then(function (r) { r.fellBack = true; r.reason = err.message; return r; });
         }
         throw err;
