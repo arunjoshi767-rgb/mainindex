@@ -905,6 +905,7 @@ if($('authSurveyBtn')){
     showDone(u);
     releaseGate();
     showToast('Thanks, you are all set!',{duration:3500});
+    if(window.CleadsyContinueWithHandoff)window.CleadsyContinueWithHandoff(u).catch(function(e){console.error('Cleadsy app handoff failed:',e);showToast('Your account is ready, but the requested app could not be opened. Please try again.',{duration:6000});});
   });
 }
 
@@ -1067,6 +1068,7 @@ async function continueWithHandoff(user){
  if(!response.ok||!data.code)throw new Error(data.detail||'Could not create secure sign-in handoff.');
  target.searchParams.set('cleadsy_handoff',data.code);location.replace(target.href);
 }
+window.CleadsyContinueWithHandoff=continueWithHandoff;
 onAuthStateChanged(auth,async(user)=>{
  cloud.user=user||null;window.dispatchEvent(new CustomEvent('cleadsy-auth',{detail:user||null}));
  if(user){try{await continueWithHandoff(user);}catch(e){console.error('Cleadsy app handoff failed:',e);if($('authInfo'))$('authInfo').textContent='Signed in, but the app could not be opened securely. Please try again.';}}
